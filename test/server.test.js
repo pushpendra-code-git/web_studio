@@ -1,0 +1,495 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const Database = require("better-sqlite3");
+const request = require("supertest");
+const { createApp } = require("../server");
+
+const credentialNames = ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"];
+const savedCredentials = Object.fromEntries(credentialNames.map((name) => [name, process.env[name]]));
+let temporaryDirectory;
+let app;
+let browser;
+
+test.before(() => {
+  credentialNames.forEach((name) => delete process.env[name]);
+});
+
+test.beforeEach(() => {
+  credentialNames.forEach((name) => delete process.env[name]);
+  temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "learnloop-test-"));
+  app = createApp({ dbPath: path.join(temporaryDirectory, "test.sqlite") });
+  browser = request.agent(app);
+});
+
+test.afterEach(() => {
+  app.locals.close();
+  fs.rmSync(temporaryDirectory, { recursive: true, force: true });
+  credentialNames.forEach((name) => delete process.env[name]);
+});
+
+test.after(() => {
+  credentialNames.forEach((name) => {
+    if (savedCredentials[name] === undefined) delete process.env[name];
+    else process.env[name] = savedCredentials[name];
+  });
+});
+
+test("health and course catalog are available without exposing lesson media", async () => {
+  const health = await browser.get("/api/health");
+  assert.equal(health.status, 200);
+  assert.deepEqual(health.body, { ok: true });
+
+  const catalog = await browser.get("/api/courses?q=python");
+  assert.equal(catalog.status, 200);
+  assert.equal(catalog.body.courses.length, 1);
+  assert.equal(catalog.body.courses[0].id, "python");
+  assert.equal("lessons" in catalog.body.courses[0], false);
+  assert.equal("videoId" in catalog.body.courses[0], false);
+
+  const allCourses = await browser.get("/api/courses");
+  const marketingCourse = allCourses.body.courses.find((course) => course.id === "digital-marketing");
+  const communicationCourse = allCourses.body.courses.find((course) => course.id === "career-communication");
+  const standardCourse = allCourses.body.courses.find((course) => course.id === "web-design");
+  assert.deepEqual(
+    [marketingCourse.priceInr, marketingCourse.mrpInr, marketingCourse.discountPercent, marketingCourse.validityDays],
+    [629, 899, 30, 365]
+  );
+  assert.deepEqual(
+    [communicationCourse.priceInr, communicationCourse.mrpInr, communicationCourse.discountPercent],
+    [419, 599, 30]
+  );
+  assert.deepEqual(
+    [standardCourse.priceInr, standardCourse.mrpInr, standardCourse.discountPercent],
+    [799, null, 0]
+  );
+
+  const categories = await browser.get("/api/categories");
+  assert.deepEqual(categories.body.categories, [
+    "Design", "Development", "Data", "Business", "Career", "Government Exams"
+  ]);
+
+  const examCourses = await browser.get("/api/courses?category=Government%20Exams");
+  assert.equal(examCourses.body.courses.length, 6);
+  assert.ok(examCourses.body.courses.some((course) => course.title.includes("UPSC")));
+
+  const demos = await browser.get("/api/demo-classes");
+  assert.equal(demos.body.demoClasses.length, 3);
+  assert.ok(demos.body.demoClasses.every((demo) => (demo.videoId || demo.videoUrl) && demo.duration));
+  assert.equal(demos.body.demoClasses[0].videoUrl, "/media/the-pcstudio-demo.mp4?v=6");
+});
+
+test("browser settings load the central config and both language dictionaries", async () => {
+  const page = await browser.get("/").expect(200);
+  assert.ok(page.text.indexOf("/config.js") < page.text.indexOf("/translations.js"));
+  assert.ok(page.text.indexOf("/translations.js") < page.text.indexOf("/app.js"));
+  assert.match(page.text, /id="enquiry-form"/);
+  assert.match(page.text, /id="enquiry-draft-link"/);
+  assert.match(page.text, /data-config-link="WHATSAPP_LINK"/);
+  assert.match(page.text, /data-config-link="PRIVACY_POLICY_URL"/);
+  assert.match(page.text, /data-config-link="TERM_URL"/);
+  assert.match(page.text, /data-config-link="REFUND_POLICY_URL"/);
+  assert.match(page.headers["content-security-policy"], /frame-src 'self' blob: https:/);
+  assert.match(page.headers["content-security-policy"], /img-src 'self' data: blob:/);
+  assert.match(page.headers["content-security-policy"], /media-src 'self' blob: https:/);
+  const config = await browser.get("/config.js").expect(200);
+  assert.match(config.text, /WHATSAPP_LINK/);
+  assert.match(config.text, /CONTACT_EMAIL/);
+  assert.match(config.text, /PRIVACY_POLICY_URL/);
+  assert.match(config.text, /TERM_URL/);
+  assert.match(config.text, /REFUND_POLICY_URL/);
+  assert.ok(config.text.includes('WHATSAPP_LINK: "https://api.whatsapp.com/send/?phone=919532124821&text&type=phone_number&app_absent=0"'));
+  assert.ok(config.text.includes('CONTACT_EMAIL: "tactwithpc@gmail.com"'));
+  assert.ok(config.text.includes('CONTACT_PHONE: "+91 9532124821"'));
+  assert.ok(config.text.includes('PRIVACY_POLICY_URL: "/policy.html?policy=privacy"'));
+  assert.ok(config.text.includes('TERM_URL: "/policy.html?policy=terms"'));
+  assert.ok(config.text.includes('REFUND_POLICY_URL: "/policy.html?policy=refund"'));
+  const translations = await browser.get("/translations.js").expect(200);
+  assert.match(translations.text, /\ben:\s*\{/);
+  assert.match(translations.text, /\bhi:\s*\{/);
+  assert.match(translations.text, /"contact\.invalidContact"/);
+  assert.match(translations.text, /"whatsapp\.floatLabel"/);
+});
+
+test("editable policy content and dedicated policy page are served", async () => {
+  const page = await browser.get("/policy.html?policy=privacy").expect(200);
+  assert.match(page.text, /\/policy\.js/);
+  const script = await browser.get("/policy.js").expect(200);
+  assert.match(script.text, /fetch\("\/policies\.json"/);
+
+  const policies = await browser.get("/policies.json").expect(200);
+  for (const policyId of ["privacy", "terms", "refund"]) {
+    const policy = policies.body.policies[policyId];
+    assert.ok(policy);
+    assert.ok(policy.title.en);
+    assert.ok(policy.title.hi);
+    assert.ok(policy.sections.length > 0);
+  }
+});
+
+test("media manifest maps to locally served video, audio, and PDF assets", async () => {
+  const response = await browser.get("/api/media-library").expect(200);
+  assert.deepEqual(
+    Object.fromEntries(Object.entries(response.body).map(([type, entries]) => [type, entries.length])),
+    { videos: 1, audio: 2, pdfs: 4 }
+  );
+  assert.equal(
+    response.body.videos.some((entry) => entry.fileName === "video6156505224161797835.mp4"),
+    false
+  );
+
+  const mediaTypes = {
+    videos: /^video\/mp4/,
+    audio: /^audio\/mpeg/,
+    pdfs: /^application\/pdf/
+  };
+  for (const [type, entries] of Object.entries(response.body)) {
+    for (const entry of entries) {
+      assert.equal(path.basename(entry.src), entry.fileName);
+      assert.ok(entry.src.startsWith(`/media-library/${type}/`));
+      const asset = await browser.head(entry.src).expect(200);
+      assert.match(asset.headers["content-type"], mediaTypes[type]);
+    }
+  }
+
+  const videoChunk = await browser.get(response.body.videos[0].src)
+    .set("Range", "bytes=0-0")
+    .expect(206);
+  assert.match(videoChunk.headers["content-range"], /^bytes 0-0\/\d+$/);
+});
+
+test("registration, sign-in state, duplicate accounts, and sign-out work", async () => {
+  const registration = await browser.post("/api/auth/register").send({
+    name: "Riya Learner",
+    email: "RIYA@example.com",
+    password: "a-strong-password"
+  });
+  assert.equal(registration.status, 201);
+  assert.equal(registration.body.user.email, "riya@example.com");
+  assert.match(registration.headers["set-cookie"][0], /HttpOnly/);
+  assert.match(registration.headers["set-cookie"][0], /SameSite=Lax/);
+
+  const currentUser = await browser.get("/api/me");
+  assert.equal(currentUser.body.user.name, "Riya Learner");
+  assert.deepEqual(currentUser.body.courses, []);
+
+  const duplicate = await browser.post("/api/auth/register").send({
+    name: "Riya Learner",
+    email: "riya@example.com",
+    password: "a-strong-password"
+  });
+  assert.equal(duplicate.status, 409);
+
+  await browser.post("/api/auth/logout").expect(200);
+  assert.equal((await browser.get("/api/me")).body.user, null);
+  await browser.post("/api/auth/login").send({
+    email: "riya@example.com",
+    password: "a-strong-password"
+  }).expect(200);
+  assert.equal((await browser.get("/api/me")).body.user.email, "riya@example.com");
+});
+
+test("doubt session requires sign-in and enforces student and admin access", async () => {
+  await browser.get("/api/doubts").expect(401);
+  await browser.post("/api/doubts").send({
+    topic: "Math",
+    question: "How do I solve this equation?"
+  }).expect(401);
+
+  const owner = await browser.post("/api/auth/register").send({
+    name: "Asha Student",
+    email: "asha@example.com",
+    password: "a-strong-password",
+    role: "admin"
+  }).expect(201);
+  assert.equal(owner.body.user.role, "student");
+  const imageDataUrl = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jkWQAAAAASUVORK5CYII=";
+  const ownerDoubt = await browser.post("/api/doubts").send({
+    topic: "Algebra",
+    question: "How do I solve this algebra equation?",
+    imageDataUrl
+  }).expect(201);
+  const ownerDoubtId = ownerDoubt.body.id;
+  await request(app).get(`/api/doubts/${ownerDoubtId}/image`).expect(401);
+  assert.equal((await browser.get(`/api/doubts/${ownerDoubtId}/image`).expect(200)).headers["content-type"], "image/png");
+
+  const otherStudent = request.agent(app);
+  const otherRegistration = await otherStudent.post("/api/auth/register").send({
+    name: "Ravi Student",
+    email: "ravi@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  const otherDoubt = await otherStudent.post("/api/doubts").send({
+    topic: "Physics",
+    question: "Why does this object accelerate?"
+  }).expect(201);
+
+  assert.equal((await browser.get("/api/doubts").expect(200)).body.doubts.length, 1);
+  assert.equal((await otherStudent.get("/api/doubts").expect(200)).body.doubts.length, 1);
+  await otherStudent.get(`/api/doubts/${ownerDoubtId}/image`).expect(404);
+  await otherStudent.post(`/api/doubts/${ownerDoubtId}/replies`).send({ message: "Not allowed" }).expect(403);
+  await otherStudent.patch(`/api/doubts/${ownerDoubtId}`).send({ status: "answered" }).expect(403);
+
+  const admin = request.agent(app);
+  const adminRegistration = await admin.post("/api/auth/register").send({
+    name: "PCStudio Admin",
+    email: "admin@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  app.locals.db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(adminRegistration.body.user.id);
+  assert.equal((await admin.get("/api/me").expect(200)).body.user.role, "admin");
+  const adminBoard = await admin.get("/api/doubts").expect(200);
+  assert.equal(adminBoard.body.doubts.length, 2);
+  const listedOwnerDoubt = adminBoard.body.doubts.find((doubt) => doubt.id === ownerDoubtId);
+  assert.equal(listedOwnerDoubt.authorName, "Asha Student");
+  assert.equal(listedOwnerDoubt.imageUrl, `/api/doubts/${ownerDoubtId}/image`);
+  assert.equal("image_data" in listedOwnerDoubt, false);
+  const privateImage = await admin.get(`/api/doubts/${ownerDoubtId}/image`).expect(200);
+  assert.equal(privateImage.headers["content-type"], "image/png");
+
+  await admin.patch(`/api/doubts/${ownerDoubtId}`).send({ status: "answered" }).expect(409);
+  await admin.post(`/api/doubts/${ownerDoubtId}/replies`).send({
+    message: "First isolate the variable, then check your result by substitution."
+  }).expect(201);
+  const answered = (await admin.get("/api/doubts").expect(200)).body.doubts
+    .find((doubt) => doubt.id === ownerDoubtId);
+  assert.equal(answered.status, "answered");
+  assert.equal(answered.replies.length, 1);
+  assert.equal(answered.replies[0].isOfficial, true);
+
+  await admin.patch(`/api/doubts/${ownerDoubtId}`).send({ status: "pending" }).expect(200);
+  assert.equal(
+    (await otherStudent.get("/api/doubts").expect(200)).body.doubts.some((doubt) => doubt.id === ownerDoubtId),
+    false
+  );
+  await admin.patch(`/api/doubts/${ownerDoubtId}`).send({ status: "answered" }).expect(200);
+  const sharedBoard = await otherStudent.get("/api/doubts").expect(200);
+  assert.ok(sharedBoard.body.doubts.some((doubt) => doubt.id === ownerDoubtId));
+  assert.ok(sharedBoard.body.doubts.some((doubt) => doubt.id === otherDoubt.body.id));
+  assert.equal(
+    sharedBoard.body.doubts.find((doubt) => doubt.id === ownerDoubtId).authorName,
+    null
+  );
+  const sharedImage = await otherStudent.get(`/api/doubts/${ownerDoubtId}/image`).expect(200);
+  assert.equal(sharedImage.headers["content-type"], "image/png");
+  assert.equal(sharedImage.headers["cache-control"], "private, no-store");
+  assert.equal(sharedImage.headers["x-content-type-options"], "nosniff");
+});
+
+test("doubt submission validates text and image data", async () => {
+  await browser.post("/api/auth/register").send({
+    name: "Doubt Learner",
+    email: "doubt@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  await browser.post("/api/doubts").send({
+    topic: "x",
+    question: "This question is long enough."
+  }).expect(400);
+  await browser.post("/api/doubts").send({
+    topic: "Science",
+    question: "This question is long enough.",
+    imageDataUrl: "data:image/svg+xml;base64,PHN2Zy8+"
+  }).expect(400);
+
+  const oversizedImage = Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    Buffer.alloc(1024 * 1024)
+  ]).toString("base64");
+  await browser.post("/api/doubts").send({
+    topic: "Science",
+    question: "This question is long enough.",
+    imageDataUrl: `data:image/png;base64,${oversizedImage}`
+  }).expect(400);
+});
+
+test("existing databases migrate users to the default student role", async () => {
+  const legacyPath = path.join(temporaryDirectory, "legacy.sqlite");
+  const legacyDb = new Database(legacyPath);
+  legacyDb.exec(`
+    CREATE TABLE users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE,
+      password_hash TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    )
+  `);
+  legacyDb.close();
+
+  const migratedApp = createApp({ dbPath: legacyPath });
+  try {
+    const migratedBrowser = request.agent(migratedApp);
+    const registration = await migratedBrowser.post("/api/auth/register").send({
+      name: "New Student",
+      email: "new-student@example.com",
+      password: "a-strong-password"
+    }).expect(201);
+    assert.equal(registration.body.user.role, "student");
+    assert.equal(
+      migratedApp.locals.db.prepare("SELECT role FROM users WHERE id = ?").get(registration.body.user.id).role,
+      "student"
+    );
+  } finally {
+    migratedApp.locals.close();
+  }
+});
+
+test("lesson access requires enrollment and completed lessons persist", async () => {
+  await browser.get("/api/courses/web-design/lessons").expect(401);
+  const registration = await browser.post("/api/auth/register").send({
+    name: "Asha Student",
+    email: "asha@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  await browser.get("/api/courses/web-design/lessons").expect(403);
+
+  app.locals.db.prepare(`
+    INSERT INTO enrollments (user_id, course_id, payment_id, enrolled_at)
+    VALUES (?, 'web-design', 'test-payment', ?)
+  `).run(registration.body.user.id, new Date().toISOString());
+
+  const lessons = await browser.get("/api/courses/web-design/lessons").expect(200);
+  assert.equal(lessons.body.lessons.length, 3);
+  assert.equal(lessons.body.lessons[0].completed, false);
+
+  const progress = await browser.post("/api/lessons/web-design-01/complete").expect(200);
+  assert.deepEqual(progress.body, { completed: true, completedLessons: 1, totalLessons: 3 });
+  const myCourses = await browser.get("/api/me").expect(200);
+  assert.equal(myCourses.body.courses[0].completedLessons, 1);
+});
+
+test("Razorpay order creation, signature verification, and enrollment work end to end", async () => {
+  process.env.RAZORPAY_KEY_ID = "rzp_test_example";
+  process.env.RAZORPAY_KEY_SECRET = "test_secret";
+  const fakeRazorpay = {
+    orders: {
+      create: async (order) => ({
+        id: "order_test_123",
+        amount: order.amount,
+        currency: order.currency
+      })
+    },
+    payments: {
+      fetch: async (paymentId) => ({
+        id: paymentId,
+        order_id: "order_test_123",
+        status: "captured",
+        amount: 62900,
+        currency: "INR"
+      })
+    }
+  };
+  app.locals.close();
+  app = createApp({
+    dbPath: path.join(temporaryDirectory, "test.sqlite"),
+    razorpay: fakeRazorpay
+  });
+  browser = request.agent(app);
+  const paymentRegistration = await browser.post("/api/auth/register").send({
+    name: "Payment Learner",
+    email: "payment@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+
+  const order = await browser.post("/api/payments/order").send({ courseId: "digital-marketing" }).expect(201);
+  assert.equal(order.body.amount, 62900);
+  assert.equal(order.body.orderId, "order_test_123");
+  assert.equal(order.body.keyId, "rzp_test_example");
+
+  const paymentId = "pay_test_456";
+  const signature = crypto.createHmac("sha256", "test_secret")
+    .update(`${order.body.orderId}|${paymentId}`)
+    .digest("hex");
+  await browser.post("/api/payments/verify").send({
+    razorpay_order_id: order.body.orderId,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: "0".repeat(64)
+  }).expect(400);
+
+  const verified = await browser.post("/api/payments/verify").send({
+    razorpay_order_id: order.body.orderId,
+    razorpay_payment_id: paymentId,
+    razorpay_signature: signature
+  }).expect(200);
+  assert.deepEqual(verified.body, { ok: true, courseId: "digital-marketing" });
+  await browser.get("/api/courses/digital-marketing/lessons").expect(200);
+
+  const duplicateOrder = await browser.post("/api/payments/order").send({ courseId: "digital-marketing" });
+  assert.equal(duplicateOrder.status, 409);
+
+  const expiresYesterday = new Date();
+  expiresYesterday.setUTCDate(expiresYesterday.getUTCDate() - 1);
+  app.locals.db.prepare("UPDATE enrollments SET expires_at = ? WHERE user_id = ? AND course_id = ?")
+    .run(expiresYesterday.toISOString(), paymentRegistration.body.user.id, "digital-marketing");
+  await browser.get("/api/courses/digital-marketing/lessons").expect(403);
+  assert.deepEqual((await browser.get("/api/me").expect(200)).body.courses, []);
+});
+
+test("checkout reports missing Razorpay configuration instead of granting access", async () => {
+  await browser.post("/api/auth/register").send({
+    name: "Checkout Learner",
+    email: "checkout@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+
+  const unavailable = await browser.post("/api/payments/order").send({ courseId: "python" });
+  assert.equal(unavailable.status, 503);
+  assert.match(unavailable.body.error, /Razorpay test keys/);
+  await browser.get("/api/courses/python/lessons").expect(403);
+});
+
+test("signed Razorpay capture webhooks enroll the matching learner", async () => {
+  process.env.RAZORPAY_KEY_ID = "rzp_test_example";
+  process.env.RAZORPAY_KEY_SECRET = "test_secret";
+  process.env.RAZORPAY_WEBHOOK_SECRET = "webhook_secret";
+  const fakeRazorpay = {
+    orders: {
+      create: async (order) => ({ id: "order_webhook_789", amount: order.amount, currency: order.currency })
+    }
+  };
+  app.locals.close();
+  app = createApp({
+    dbPath: path.join(temporaryDirectory, "test.sqlite"),
+    razorpay: fakeRazorpay
+  });
+  browser = request.agent(app);
+  await browser.post("/api/auth/register").send({
+    name: "Webhook Learner",
+    email: "webhook@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  await browser.post("/api/payments/order").send({ courseId: "python" }).expect(201);
+
+  const body = JSON.stringify({
+    event: "payment.captured",
+    payload: {
+      payment: {
+        entity: {
+          id: "pay_webhook_789",
+          order_id: "order_webhook_789",
+          amount: 109900,
+          currency: "INR"
+        }
+      }
+    }
+  });
+  const signature = crypto.createHmac("sha256", "webhook_secret").update(body).digest("hex");
+  await browser.post("/api/payments/webhook")
+    .set("Content-Type", "application/json")
+    .set("x-razorpay-signature", signature)
+    .send(body)
+    .expect(204);
+  await browser.get("/api/courses/python/lessons").expect(200);
+
+  await browser.post("/api/payments/webhook")
+    .set("Content-Type", "application/json")
+    .set("x-razorpay-signature", "bad-signature")
+    .send(body)
+    .expect(400);
+});

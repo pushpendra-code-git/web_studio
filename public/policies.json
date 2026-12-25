@@ -1,0 +1,241 @@
+{
+  "lastUpdated": "2026-12-25",
+  "notice": {
+    "en": "Editable policy draft for the site owner to review. This is not legal advice. Confirm the refund rules, business details, and applicable legal requirements before relying on or publishing these terms.",
+    "hi": "वेबसाइट मालिक की समीक्षा के लिए संपादन योग्य नीति ड्राफ़्ट। यह कानूनी सलाह नहीं है। इन शर्तों को लागू या प्रकाशित करने से पहले रिफ़ंड नियम, व्यवसाय का विवरण और लागू कानूनी आवश्यकताएँ तय करें।"
+  },
+  "policies": {
+    "privacy": {
+      "title": {
+        "en": "Privacy Policy",
+        "hi": "गोपनीयता नीति"
+      },
+      "intro": {
+        "en": "This policy describes how The PCStudio handles information when you browse the site, create an account, learn, ask a question, or make a course purchase.",
+        "hi": "यह नीति बताती है कि The PCStudio पर वेबसाइट देखने, खाता बनाने, सीखने, सवाल पूछने या कोर्स खरीदने पर आपकी जानकारी कैसे संभाली जाती है।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "en": "Information used by the site",
+            "hi": "वेबसाइट पर उपयोग की जाने वाली जानकारी"
+          },
+          "paragraphs": [
+            {
+              "en": "Account information includes your name, email address, password hash, role, and sign-in session details. The site stores a password hash rather than the password you enter.",
+              "hi": "खाते की जानकारी में आपका नाम, ईमेल पता, पासवर्ड का hash, भूमिका और साइन-इन सेशन का विवरण शामिल है। वेबसाइट आपके लिखे पासवर्ड के बजाय उसका hash सेव करती है।"
+            },
+            {
+              "en": "Learning and support information can include course enrollments, lesson progress, doubt topics and questions, optional question images, replies, and related timestamps.",
+              "hi": "सीखने और सहायता की जानकारी में कोर्स में नामांकन, पाठ की प्रगति, डाउट के विषय और सवाल, वैकल्पिक सवाल की तस्वीरें, जवाब और उनसे जुड़े समय शामिल हो सकते हैं।"
+            },
+            {
+              "en": "For a course payment, the site records order, amount, status, payment-reference, and enrollment details. Razorpay handles checkout and payment processing; the site does not ask you to enter card or bank credentials into its own forms.",
+              "hi": "कोर्स भुगतान के लिए वेबसाइट ऑर्डर, राशि, स्थिति, भुगतान-संदर्भ और नामांकन का विवरण रखती है। चेकआउट और भुगतान Razorpay संभालता है; वेबसाइट अपने फ़ॉर्म में कार्ड या बैंक लॉगिन विवरण नहीं माँगती।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Doubts and uploaded media",
+            "hi": "डाउट और अपलोड की गई मीडिया"
+          },
+          "paragraphs": [
+            {
+              "en": "Signed-in students can see their own pending questions and all answered questions. Administrators can review and manage all questions and replies. Do not include passwords, payment credentials, or other sensitive information in a question or image.",
+              "hi": "साइन-इन किए हुए विद्यार्थी अपने लंबित सवाल और सभी जवाब दिए गए सवाल देख सकते हैं। एडमिन सभी सवालों और जवाबों को देख और संभाल सकते हैं। सवाल या तस्वीर में पासवर्ड, भुगतान लॉगिन या अन्य संवेदनशील जानकारी न दें।"
+            },
+            {
+              "en": "Files added through the browser Content Manager are kept in IndexedDB in that browser and are not uploaded to The PCStudio server by that feature. Clearing browser storage can remove those local files.",
+              "hi": "ब्राउज़र के Content Manager से जोड़ी गई फ़ाइलें उसी ब्राउज़र के IndexedDB में रहती हैं और यह सुविधा उन्हें The PCStudio सर्वर पर अपलोड नहीं करती। ब्राउज़र स्टोरेज साफ़ करने पर ये स्थानीय फ़ाइलें हट सकती हैं।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Cookies and browser storage",
+            "hi": "कुकी और ब्राउज़र स्टोरेज"
+          },
+          "paragraphs": [
+            {
+              "en": "A sign-in cookie keeps your account session active. It is marked HttpOnly and SameSite=Lax and is configured to expire after 30 days; production deployments also mark it Secure. The browser stores your language and theme preferences in local storage.",
+              "hi": "साइन-इन कुकी आपके खाते का सेशन चालू रखती है। यह HttpOnly और SameSite=Lax है और 30 दिनों में समाप्त होने के लिए सेट है; production पर इसे Secure भी किया जाता है। भाषा और थीम की पसंद ब्राउज़र के local storage में रहती है।"
+            },
+            {
+              "en": "The footer enquiry form prepares an email draft on your device. The site does not send that message or store the form fields. If you choose to open and send the draft, your email provider will handle it.",
+              "hi": "फ़ुटर का संपर्क फ़ॉर्म आपके डिवाइस पर ईमेल ड्राफ़्ट तैयार करता है। वेबसाइट वह संदेश खुद नहीं भेजती और फ़ॉर्म की जानकारी सेव नहीं करती। यदि आप ड्राफ़्ट खोलकर भेजते हैं, तो आपका ईमेल प्रदाता उसे संभालेगा।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "How information is used and shared",
+            "hi": "जानकारी का उपयोग और साझाकरण"
+          },
+          "paragraphs": [
+            {
+              "en": "Information is used to provide accounts, course access, saved progress, payment confirmation, and doubt-session support. It may be processed by service providers needed to host the site or complete a payment, including Razorpay. Administrators can access information needed to operate the learning service.",
+              "hi": "जानकारी का उपयोग खाते, कोर्स पहुँच, सेव की गई प्रगति, भुगतान पुष्टि और डाउट सेशन सहायता देने के लिए होता है। वेबसाइट होस्ट करने या भुगतान पूरा करने के लिए ज़रूरी सेवा प्रदाता, जैसे Razorpay, इसे प्रोसेस कर सकते हैं। एडमिन सीखने की सेवा चलाने के लिए आवश्यक जानकारी देख सकते हैं।"
+            },
+            {
+              "en": "Social media and WhatsApp links open third-party services. Those services apply their own privacy policies when you use them.",
+              "hi": "सोशल मीडिया और WhatsApp लिंक तीसरे पक्ष की सेवाएँ खोलते हैं। उनका उपयोग करने पर उन सेवाओं की अपनी गोपनीयता नीतियाँ लागू होती हैं।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Retention, requests, and security",
+            "hi": "जानकारी की अवधि, अनुरोध और सुरक्षा"
+          },
+          "paragraphs": [
+            {
+              "en": "Account, learning, support, and payment records are kept as needed to operate the service and meet applicable record-keeping requirements. You can contact us to request access, correction, or deletion. Some records may need to be retained; this site does not currently provide a self-service account-deletion feature.",
+              "hi": "खाते, पढ़ाई, सहायता और भुगतान के रिकॉर्ड सेवा चलाने और लागू रिकॉर्ड-रखने की ज़रूरतों के लिए आवश्यक अवधि तक रखे जाते हैं। जानकारी देखने, सुधारने या हटाने का अनुरोध करने के लिए हमसे संपर्क करें। कुछ रिकॉर्ड रखना आवश्यक हो सकता है; इस वेबसाइट पर अभी स्वयं खाता हटाने की सुविधा नहीं है।"
+            },
+            {
+              "en": "The site uses safeguards such as password hashing and protected session cookies. No online service can guarantee absolute security. Applicable privacy laws may give you additional rights; contact us to make a request.",
+              "hi": "वेबसाइट पासवर्ड hash करने और सुरक्षित सेशन कुकी जैसे उपाय अपनाती है। कोई भी ऑनलाइन सेवा पूर्ण सुरक्षा की गारंटी नहीं दे सकती। लागू गोपनीयता कानून आपको अतिरिक्त अधिकार दे सकते हैं; अनुरोध के लिए हमसे संपर्क करें।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Changes to this policy",
+            "hi": "इस नीति में बदलाव"
+          },
+          "paragraphs": [
+            {
+              "en": "The site owner may update this policy as the service changes. The date at the top shows the latest edit to this file. Please review the policy again after an update.",
+              "hi": "सेवा में बदलाव के अनुसार वेबसाइट मालिक इस नीति को अपडेट कर सकते हैं। ऊपर दी गई तारीख़ इस फ़ाइल के आखिरी बदलाव को दिखाती है। अपडेट के बाद नीति फिर पढ़ें।"
+            }
+          ]
+        }
+      ]
+    },
+    "terms": {
+      "title": {
+        "en": "Terms",
+        "hi": "नियम और शर्तें"
+      },
+      "intro": {
+        "en": "These draft terms describe the basic rules for using The PCStudio website, accounts, learning materials, doubt sessions, and course purchases.",
+        "hi": "ये ड्राफ़्ट शर्तें The PCStudio वेबसाइट, खातों, सीखने की सामग्री, डाउट सेशन और कोर्स खरीदने के बुनियादी नियम बताती हैं।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "en": "Accounts and responsible use",
+            "hi": "खाते और जिम्मेदार उपयोग"
+          },
+          "paragraphs": [
+            {
+              "en": "Provide accurate account details and keep your sign-in credentials private. You are responsible for activity under your account. Contact The PCStudio promptly if you believe someone else has accessed it.",
+              "hi": "खाते का सही विवरण दें और साइन-इन जानकारी निजी रखें। आपके खाते से होने वाली गतिविधि की जिम्मेदारी आपकी है। यदि लगे कि किसी और ने खाते में प्रवेश किया है, तो The PCStudio से जल्द संपर्क करें।"
+            },
+            {
+              "en": "Use the site lawfully and respectfully. Do not disrupt the service, attempt unauthorized access, impersonate another person, or submit material you do not have permission to share.",
+              "hi": "वेबसाइट का उपयोग कानून के अनुसार और सम्मानपूर्वक करें। सेवा में बाधा न डालें, बिना अनुमति प्रवेश की कोशिश न करें, किसी और की पहचान न अपनाएँ और ऐसी सामग्री न भेजें जिसे साझा करने का अधिकार आपके पास नहीं है।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Courses, payments, and access",
+            "hi": "कोर्स, भुगतान और पहुँच"
+          },
+          "paragraphs": [
+            {
+              "en": "Review the course description, displayed price, discount, and access duration before purchasing. Course access is provided to the signed-in account after payment confirmation and for the duration shown with that course.",
+              "hi": "खरीदने से पहले कोर्स का विवरण, दिखाई गई कीमत, छूट और पहुँच की अवधि जाँचें। भुगतान की पुष्टि के बाद कोर्स उसी साइन-इन खाते को दिखाई गई अवधि तक उपलब्ध होता है।"
+            },
+            {
+              "en": "Checkout is processed by Razorpay and is subject to its applicable terms. The Refund Policy and any course-specific terms displayed before purchase also apply. Do not share payment passwords or one-time codes with anyone.",
+              "hi": "चेकआउट Razorpay के माध्यम से होता है और उसकी लागू शर्तों के अधीन है। रिफ़ंड नीति और खरीद से पहले दिखाई गई कोर्स-विशेष शर्तें भी लागू होंगी। भुगतान पासवर्ड या one-time code किसी के साथ साझा न करें।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Learning content and community",
+            "hi": "सीखने की सामग्री और समुदाय"
+          },
+          "paragraphs": [
+            {
+              "en": "Unless a course listing says otherwise, site text, videos, PDFs, and lessons are provided for your personal learning. Do not copy, resell, publicly redistribute, or claim ownership of materials without permission.",
+              "hi": "जब तक कोर्स विवरण में कुछ और न लिखा हो, वेबसाइट का टेक्स्ट, वीडियो, PDF और पाठ आपकी निजी पढ़ाई के लिए हैं। अनुमति के बिना सामग्री की नकल, पुनर्विक्रय, सार्वजनिक वितरण या उस पर अपना स्वामित्व दावा न करें।"
+            },
+            {
+              "en": "Doubts and replies are handled under the Privacy Policy and the site's role-based visibility rules. Avoid posting confidential information or personal details that are not needed to ask your learning question.",
+              "hi": "डाउट और जवाब गोपनीयता नीति तथा वेबसाइट के भूमिका-आधारित दृश्यता नियमों के अनुसार संभाले जाते हैं। सीखने का सवाल पूछने के लिए आवश्यक न हो तो गोपनीय जानकारी या निजी विवरण साझा न करें।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "Availability and updates",
+            "hi": "उपलब्धता और अपडेट"
+          },
+          "paragraphs": [
+            {
+              "en": "The site and its content may change, be temporarily unavailable, or contain errors. The owner will make reasonable efforts to maintain the service but does not promise uninterrupted access or a particular learning outcome.",
+              "hi": "वेबसाइट और इसकी सामग्री में बदलाव हो सकता है, सेवा कुछ समय के लिए बंद हो सकती है या जानकारी में त्रुटि हो सकती है। मालिक सेवा बनाए रखने के उचित प्रयास करेंगे, लेकिन लगातार पहुँच या किसी खास सीखने के परिणाम की गारंटी नहीं देते।"
+            },
+            {
+              "en": "The site owner may revise these terms. Continued use after an update means you have had an opportunity to review the revised terms, subject to rights you have under applicable law.",
+              "hi": "वेबसाइट मालिक इन शर्तों को संशोधित कर सकते हैं। अपडेट के बाद वेबसाइट का उपयोग जारी रखने पर आपको संशोधित शर्तें पढ़ने का अवसर मिला माना जाएगा, लागू कानून के तहत आपके अधिकारों के अधीन।"
+            }
+          ]
+        }
+      ]
+    },
+    "refund": {
+      "title": {
+        "en": "Refund Policy",
+        "hi": "रिफ़ंड नीति"
+      },
+      "intro": {
+        "en": "This draft explains how to contact The PCStudio about a course-payment problem. Please review the course-specific purchase terms before paying.",
+        "hi": "यह ड्राफ़्ट बताता है कि कोर्स भुगतान की समस्या के बारे में The PCStudio से कैसे संपर्क करें। भुगतान से पहले कोर्स की खरीद-शर्तें पढ़ें।"
+      },
+      "sections": [
+        {
+          "heading": {
+            "en": "Before and after purchase",
+            "hi": "खरीदने से पहले और बाद में"
+          },
+          "paragraphs": [
+            {
+              "en": "Before paying, check the course description, final price, applicable discount, and access duration shown at checkout. The website does not currently publish one universal refund window or eligibility rule; confirm any course-specific refund terms shown before purchase.",
+              "hi": "भुगतान से पहले कोर्स का विवरण, अंतिम कीमत, लागू छूट और चेकआउट पर दिखाई गई पहुँच अवधि जाँचें। वेबसाइट पर अभी सभी कोर्स के लिए एक समान रिफ़ंड अवधि या पात्रता नियम प्रकाशित नहीं है; खरीद से पहले दिखाई गई कोर्स-विशेष रिफ़ंड शर्तें पक्की करें।"
+            },
+            {
+              "en": "If you were charged but cannot access an enrolled course, notice a duplicate charge, or believe a payment was processed incorrectly, contact support so the order can be checked.",
+              "hi": "भुगतान कटने के बाद कोर्स न खुले, दोहरा भुगतान दिखे या भुगतान गलत प्रोसेस हुआ लगे, तो सहायता से संपर्क करें ताकि ऑर्डर जाँचा जा सके।"
+            }
+          ]
+        },
+        {
+          "heading": {
+            "en": "How to request a review",
+            "hi": "जाँच का अनुरोध कैसे करें"
+          },
+          "paragraphs": [
+            {
+              "en": "Email the account email address, course name, order or payment reference, payment date, and a short description of the issue. Never email a card number, bank password, PIN, or one-time password.",
+              "hi": "अपने खाते का ईमेल, कोर्स का नाम, ऑर्डर या भुगतान संदर्भ, भुगतान की तारीख़ और समस्या का छोटा विवरण ईमेल करें। कार्ड नंबर, बैंक पासवर्ड, PIN या one-time password कभी ईमेल न करें।"
+            },
+            {
+              "en": "The site owner will review the request and may ask for information needed to verify the order. Any approved refund is submitted through the original payment route when available; the payment provider or bank determines when it appears in your account.",
+              "hi": "वेबसाइट मालिक अनुरोध की जाँच करेंगे और ऑर्डर सत्यापित करने के लिए आवश्यक जानकारी माँग सकते हैं। मंज़ूर रिफ़ंड उपलब्ध होने पर मूल भुगतान माध्यम से भेजा जाएगा; खाते में दिखने का समय भुगतान प्रदाता या बैंक तय करता है।"
+            },
+            {
+              "en": "This draft does not promise that every request will be approved or set a processing deadline. Applicable consumer rights are not limited by this summary.",
+              "hi": "यह ड्राफ़्ट हर अनुरोध की मंज़ूरी का वादा या प्रक्रिया की समय-सीमा तय नहीं करता। लागू उपभोक्ता अधिकार इस सारांश से सीमित नहीं होते।"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

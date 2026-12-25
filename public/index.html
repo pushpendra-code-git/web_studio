@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="The PCStudio — आसान पाठों और अपनी गति से सीखने के लिए व्यावहारिक कोर्स।">
+  <title>The PCStudio — अपनी गति से सीखें</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://www.youtube-nocookie.com">
+  <link rel="stylesheet" href="/style.css?v=10">
+  <script src="/config.js?v=3" defer></script>
+  <script src="/translations.js?v=5" defer></script>
+  <script src="/app.js?v=13" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content" data-i18n="skip">मुख्य सामग्री पर जाएँ</a>
+  <header class="site-header">
+    <div class="nav-wrap">
+      <a class="brand header-brand" href="#home" aria-label="The PCStudio होम" data-i18n-aria-label="brand.home">
+        <img class="brand-ring" src="/favicon.svg" alt="">
+        <span class="brand-name">The PCStudio</span>
+      </a>
+      <label class="search-box header-search-box">
+        <span class="sr-only" data-i18n="search.label">कोर्स खोजें</span>
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input id="course-search" type="search" placeholder="कोर्स या कौशल खोजें..." autocomplete="off" data-i18n-placeholder="search.placeholder">
+        <kbd>/</kbd>
+      </label>
+      <div class="nav-actions">
+        <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="डार्क मोड करें" title="डार्क मोड करें">☾</button>
+        <button class="language-toggle" id="language-toggle" type="button" aria-label="भाषा बदलें। मौजूदा भाषा: हिंदी" title="भाषा बदलें">EN / हिंदी</button>
+        <button class="button button-quiet content-manager-toggle" type="button" data-content-manager-open aria-label="कंटेंट मैनेजर खोलें" data-i18n-aria-label="contentManager.open">
+          <span aria-hidden="true">＋</span><span data-i18n="contentManager.open">कंटेंट मैनेजर</span>
+        </button>
+        <button class="button button-quiet" id="sign-in-button" type="button" data-i18n="auth.signIn">साइन इन</button>
+        <button class="button button-dark" id="get-started-button" type="button"><span data-i18n="auth.getStarted">शुरू करें</span> <span aria-hidden="true">↗</span></button>
+        <div class="account-chip" id="account-chip" hidden>
+          <span class="avatar" id="account-avatar" aria-hidden="true">L</span>
+          <span class="account-name" id="account-name"></span>
+          <button class="button button-quiet sign-out-button" id="sign-out-button" type="button" data-i18n="auth.signOut">साइन आउट</button>
+        </div>
+      </div>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="नेविगेशन मेन्यू खोलें" data-i18n-aria-label="menu.open">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+  <button class="menu-backdrop" id="menu-backdrop" type="button" aria-label="नेविगेशन मेन्यू बंद करें" data-i18n-aria-label="menu.close" hidden></button>
+  <nav class="site-drawer" id="primary-nav" aria-label="मुख्य नेविगेशन" aria-hidden="true">
+    <div class="drawer-heading">
+      <span data-i18n="menu.title">The PCStudio देखें</span>
+      <button class="drawer-close" id="drawer-close" type="button" aria-label="नेविगेशन मेन्यू बंद करें" data-i18n-aria-label="menu.close">×</button>
+    </div>
+    <a href="#home" data-i18n="menu.home">होम</a>
+    <a href="#courses" data-i18n="menu.paid">पेड कक्षाएँ</a>
+    <button type="button" data-sidebar-feature="live-classes" data-i18n="menu.live">लाइव कक्षाएँ</button>
+    <a href="#free-classes" data-i18n="menu.free">मुफ़्त कोर्स</a>
+    <button type="button" data-sidebar-feature="test-series" data-i18n="menu.tests">टेस्ट सीरीज़</button>
+    <button type="button" data-sidebar-feature="pyq" data-i18n="menu.pyq">पिछले वर्षों के प्रश्न</button>
+    <a href="#pdf-library" data-i18n="menu.books">किताबें और PDF</a>
+    <a href="#daily-videos" data-i18n="menu.dailyVideo">दैनिक वीडियो</a>
+    <a href="#audio-library" data-i18n="menu.audio">ऑडियो पाठ</a>
+    <a href="#doubt-session" data-i18n="menu.doubts">डाउट सेशन</a>
+    <button type="button" data-sidebar-feature="alerts" data-i18n="menu.alerts">टेक और जॉब अलर्ट</button>
+    <button type="button" data-action="my-learning" data-i18n="menu.myLearning">मेरी पढ़ाई</button>
+    <button type="button" data-content-manager-open data-i18n="contentManager.open">कंटेंट मैनेजर</button>
+  </nav>
+
+  <main id="main-content">
+    <section class="hero section-shell" id="home" data-reveal>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-dot"></span> <span data-i18n="hero.eyebrow">छोटे कदम। लगातार तरक़्क़ी।</span></p>
+        <h1><span data-i18n="hero.title">आगे बढ़ें,</span><br><span class="serif-accent" data-i18n="hero.accent">अपने अगले लक्ष्य की ओर।</span></h1>
+        <p class="hero-description" data-i18n="hero.description">नई चीज़ें सीखें, काम के कौशल बनाएँ और अपनी प्रगति एक ही जगह देखें—अपनी गति से।</p>
+        <div class="hero-actions">
+          <a class="button button-dark button-large" href="#courses"><span data-i18n="hero.courses">कोर्स देखें</span> <span aria-hidden="true">↗</span></a>
+          <a class="button button-outline button-large" href="#free-classes"><span data-i18n="hero.freeClass">मुफ़्त कक्षा देखें</span> <span aria-hidden="true">▶</span></a>
+        </div>
+        <button class="text-action tour-link" type="button" data-tour-open><span class="play-icon" aria-hidden="true">▶</span> <span data-i18n="hero.tour">20 सेकंड का प्लेटफ़ॉर्म टूर देखें</span></button>
+        <div class="social-proof">
+          <span class="social-check" aria-hidden="true">✓</span>
+          <span><strong data-i18n="hero.proof">एक बार में एक पाठ।</strong> <span data-i18n="hero.proofDetail">आपकी प्रगति खाते में सुरक्षित रहती है।</span></span>
+        </div>
+      </div>
+      <div class="hero-art hero-learning-card" aria-label="The PCStudio learning paths" data-i18n-aria-label="hero.learningPaths">
+        <div class="hero-panel-head">
+          <span class="hero-panel-monogram" aria-hidden="true">PC</span>
+          <span class="hero-panel-brand"><strong>The PCStudio</strong><small data-i18n="hero.panelLabel">सीखने के रास्ते</small></span>
+          <span class="hero-panel-badge" data-i18n="hero.panelBadge">सीखना शुरू करें</span>
+        </div>
+        <div class="hero-panel-intro">
+          <p class="eyebrow" data-i18n="hero.panelEyebrow">आपका अगला कदम</p>
+          <h2 data-i18n="hero.panelTitle">काम के कौशल, आसान पाठों में।</h2>
+          <p data-i18n="hero.panelDescription">टेक, परीक्षा और करियर के लिए अपनी राह चुनें।</p>
+        </div>
+        <div class="hero-path-list">
+          <div class="hero-path-item">
+            <span class="hero-path-icon hero-path-tech" aria-hidden="true">{ }</span>
+            <span><small data-i18n="hero.pathTech">AI और टेक स्किल्स</small><strong data-i18n="hero.pathTechDetail">कोडिंग और डेटा</strong></span>
+            <span class="hero-path-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="hero-path-item">
+            <span class="hero-path-icon hero-path-exams" aria-hidden="true">UP</span>
+            <span><small data-i18n="hero.pathExams">परीक्षा की तैयारी</small><strong data-i18n="hero.pathExamsDetail">UPSC · SSC · और भी</strong></span>
+            <span class="hero-path-arrow" aria-hidden="true">↗</span>
+          </div>
+          <div class="hero-path-item">
+            <span class="hero-path-icon hero-path-career" aria-hidden="true">↗</span>
+            <span><small data-i18n="hero.pathCareer">काम के कौशल</small><strong data-i18n="hero.pathCareerDetail">मार्केटिंग और बातचीत</strong></span>
+            <span class="hero-path-arrow" aria-hidden="true">↗</span>
+          </div>
+        </div>
+        <button class="hero-book-teaser" type="button" data-browse-feature="book-summaries">
+          <span class="hero-book-mark" aria-hidden="true">▤</span>
+          <span class="hero-book-copy"><strong data-i18n="hero.bookTitle">Book Summaries</strong><small data-i18n="hero.bookTopics">निवेश · सेहत · मेडिटेशन · फिटनेस · समय · बोलना · आदतें</small></span>
+          <span class="hero-book-status" data-i18n="browse.comingSoon">जल्द आ रहा है</span>
+        </button>
+        <a class="hero-panel-action" href="#courses"><span data-i18n="hero.panelAction">कोर्स देखें</span><span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="trust-strip" aria-label="The PCStudio के फ़ायदे" data-i18n-aria-label="trust.label">
+      <div><span class="trust-icon">✳</span> <span data-i18n="trust.anywhere">कहीं से भी सीखें</span></div>
+      <div><span class="trust-icon">◷</span> <span data-i18n="trust.lessons">छोटे, काम के पाठ</span></div>
+      <div><span class="trust-icon">↗</span> <span data-i18n="trust.skills">रोज़मर्रा के कौशल</span></div>
+      <div><span class="trust-icon">♡</span> <span data-i18n="trust.progress">अपनी प्रगति सँभालें</span></div>
+    </section>
+
+    <section class="browse-section section-shell" id="browse" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="browse.eyebrow">यहाँ से शुरुआत करें</p>
+          <h2 data-i18n="browse.title">आप क्या सीखना चाहते हैं?</h2>
+          <p class="section-intro" data-i18n="browse.description">अपने लक्ष्य के मुताबिक सीखने का रास्ता चुनें।</p>
+        </div>
+      </div>
+      <div class="browse-grid">
+        <a class="browse-card browse-card-paid" href="#courses" data-course-category="All">
+          <span class="browse-card-icon" aria-hidden="true">▤</span>
+          <span class="browse-card-kicker" data-i18n="browse.paidKicker">पेड कोर्स</span>
+          <h3 data-i18n="browse.paidTitle">Paid Classes</h3>
+          <p data-i18n="browse.paidDescription">काम के कौशल और परीक्षा की तैयारी।</p>
+          <span class="browse-card-action"><span data-i18n="browse.explore">कोर्स देखें</span><span aria-hidden="true">↗</span></span>
+        </a>
+        <button class="browse-card browse-card-live" type="button" data-browse-feature="live-classes">
+          <span class="browse-card-icon" aria-hidden="true">◉</span>
+          <span class="browse-card-kicker" data-i18n="browse.liveKicker">सीधे साथ सीखें</span>
+          <h3 data-i18n="browse.liveTitle">Live Classes</h3>
+          <p data-i18n="browse.liveDescription">लाइव क्लास की जानकारी जल्द मिलेगी।</p>
+          <span class="browse-card-action"><span data-i18n="browse.comingSoon">जल्द आ रहा है</span><span aria-hidden="true">↗</span></span>
+        </button>
+        <a class="browse-card browse-card-free" href="#free-classes">
+          <span class="browse-card-icon" aria-hidden="true">▶</span>
+          <span class="browse-card-kicker" data-i18n="browse.freeKicker">बिना भुगतान</span>
+          <h3 data-i18n="browse.freeTitle">Free Courses</h3>
+          <p data-i18n="browse.freeDescription">मुफ़्त डेमो पाठ देखकर शुरुआत करें।</p>
+          <span class="browse-card-action"><span data-i18n="browse.explore">डेमो देखें</span><span aria-hidden="true">↗</span></span>
+        </a>
+        <button class="browse-card browse-card-tests" type="button" data-browse-feature="test-series">
+          <span class="browse-card-icon" aria-hidden="true">✓</span>
+          <span class="browse-card-kicker" data-i18n="browse.testsKicker">अभ्यास और दोहराई</span>
+          <h3 data-i18n="browse.testsTitle">Test Series</h3>
+          <p data-i18n="browse.testsDescription">टेस्ट सीरीज़ के अपडेट जल्द मिलेंगे।</p>
+          <span class="browse-card-action"><span data-i18n="browse.comingSoon">जल्द आ रहा है</span><span aria-hidden="true">↗</span></span>
+        </button>
+      </div>
+    </section>
+
+    <section class="exam-section section-shell" id="exams" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="exams.eyebrow">आपका लक्ष्य, आपकी तैयारी</p>
+          <h2><span data-i18n="exams.title">उस परीक्षा की तैयारी करें</span> <span class="serif-accent" data-i18n="exams.accent">जो आपके लिए मायने रखती है।</span></h2>
+          <p class="section-intro" data-i18n="exams.description">प्रमुख सरकारी परीक्षाओं के शुरुआती कोर्स देखें और पढ़ाई की अच्छी दिनचर्या बनाएँ।</p>
+        </div>
+        <button class="text-action desktop-link" type="button" data-course-category="Government Exams"><span data-i18n="exams.all">सभी परीक्षा कोर्स देखें</span> <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="exam-grid">
+        <article class="exam-card exam-card-featured">
+          <span class="exam-icon" aria-hidden="true">UP</span>
+          <div><p class="eyebrow" data-i18n="exams.civil">सिविल सेवाएँ</p><h3>UPSC &amp; State PSC</h3><p data-i18n="exams.upscDescription">सामान्य अध्ययन और करंट अफ़ेयर्स की मज़बूत शुरुआत।</p></div>
+          <button class="exam-link" type="button" data-course-query="UPSC"><span data-i18n="exams.viewUpsc">UPSC कोर्स देखें</span> <span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="exam-card">
+          <span class="exam-icon" aria-hidden="true">01</span>
+          <div><p class="eyebrow" data-i18n="exams.ssc">कर्मचारी चयन</p><h3>SSC CGL</h3><p data-i18n="exams.sscDescription">गणित और रीजनिंग के लिए नियमित अभ्यास।</p></div>
+          <button class="exam-link" type="button" data-course-query="SSC CGL"><span data-i18n="exams.viewSsc">SSC कोर्स देखें</span> <span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="exam-card">
+          <span class="exam-icon" aria-hidden="true">₹</span>
+          <div><p class="eyebrow" data-i18n="exams.banking">बैंकिंग</p><h3>Bank PO &amp; Clerk</h3><p data-i18n="exams.bankingDescription">एप्टिट्यूड, रीजनिंग और मॉक टेस्ट की तैयारी।</p></div>
+          <button class="exam-link" type="button" data-course-query="Banking"><span data-i18n="exams.viewBanking">बैंकिंग कोर्स देखें</span> <span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="exam-card">
+          <span class="exam-icon" aria-hidden="true">RRB</span>
+          <div><p class="eyebrow" data-i18n="exams.railway">रेलवे</p><h3>RRB NTPC</h3><p data-i18n="exams.railwayDescription">सामान्य ज्ञान, गणित और दोहराई की योजना।</p></div>
+          <button class="exam-link" type="button" data-course-query="Railway"><span data-i18n="exams.viewRailway">रेलवे कोर्स देखें</span> <span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="exam-card">
+          <span class="exam-icon" aria-hidden="true">TET</span>
+          <div><p class="eyebrow" data-i18n="exams.teaching">शिक्षण</p><h3>CTET &amp; TET</h3><p data-i18n="exams.teachingDescription">शिक्षण की बुनियाद और हफ़्ते भर की दोहराई योजना।</p></div>
+          <button class="exam-link" type="button" data-course-query="CTET"><span data-i18n="exams.viewTeaching">शिक्षण कोर्स देखें</span> <span aria-hidden="true">↗</span></button>
+        </article>
+        <article class="exam-card">
+          <span class="exam-icon" aria-hidden="true">✦</span>
+          <div><p class="eyebrow" data-i18n="exams.state">राज्य सेवाएँ</p><h3>State PSC</h3><p data-i18n="exams.stateDescription">राज्य के विषयों को सामान्य अध्ययन के साथ पढ़ें।</p></div>
+          <button class="exam-link" type="button" data-course-query="State PSC"><span data-i18n="exams.viewState">State PSC कोर्स देखें</span> <span aria-hidden="true">↗</span></button>
+        </article>
+      </div>
+      <p class="catalog-note" data-i18n="exams.disclaimer">ये कोर्स शुरुआती उदाहरण हैं। पात्रता, पाठ्यक्रम और तारीख़ों की जानकारी आधिकारिक परीक्षा संस्था से ज़रूर जाँचें।</p>
+    </section>
+
+    <section class="skills-section section-shell" id="skills" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="skills.eyebrow">आने वाले कल के कौशल</p>
+          <h2><span data-i18n="skills.title">एक कौशल बढ़ाएँ,</span> <span class="serif-accent" data-i18n="skills.accent">एक छोटे क़दम से।</span></h2>
+          <p class="section-intro" data-i18n="skills.description">अपने काम का कोर्स चुनें और अपनी प्रगति एक जगह देखें।</p>
+        </div>
+        <a class="text-action desktop-link" href="#courses"><span data-i18n="skills.all">सभी कोर्स देखें</span> <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="skill-grid">
+        <article class="skill-card skill-code">
+          <span class="skill-mark" aria-hidden="true">{ }</span><p class="eyebrow" data-i18n="skills.build">बनाना सीखें</p><h3 data-i18n="skills.code">कोडिंग और सॉफ़्टवेयर</h3>
+          <p data-i18n="skills.codeDescription">वेब विकास और Python की बुनियाद से शुरुआत करें।</p>
+          <button type="button" class="skill-link" data-course-category="Development"><span data-i18n="skills.viewDevelopment">डेवलपमेंट कोर्स देखें</span> <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="skill-card skill-data">
+          <span class="skill-mark" aria-hidden="true">▥</span><p class="eyebrow" data-i18n="skills.dataEyebrow">डेटा को समझें</p><h3 data-i18n="skills.data">डेटा और विश्लेषण</h3>
+          <p data-i18n="skills.dataDescription">रोज़मर्रा के डेटा से काम के सवाल और साफ़ नतीजे पाएँ।</p>
+          <button type="button" class="skill-link" data-course-category="Data"><span data-i18n="skills.viewData">डेटा कोर्स देखें</span> <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="skill-card skill-design">
+          <span class="skill-mark" aria-hidden="true">✳</span><p class="eyebrow" data-i18n="skills.ideas">नए विचार सोचें</p><h3 data-i18n="skills.design">डिज़ाइन और रचनात्मकता</h3>
+          <p data-i18n="skills.designDescription">सरल और सोच-समझकर बनाए गए इंटरफ़ेस के सिद्धांत सीखें।</p>
+          <button type="button" class="skill-link" data-course-category="Design"><span data-i18n="skills.viewDesign">डिज़ाइन कोर्स देखें</span> <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="skill-card skill-business">
+          <span class="skill-mark" aria-hidden="true">↗</span><p class="eyebrow" data-i18n="skills.grow">काम में आगे बढ़ें</p><h3 data-i18n="skills.business">व्यवसाय और करियर</h3>
+          <p data-i18n="skills.businessDescription">मार्केटिंग और बातचीत के काम के कौशल बढ़ाएँ।</p>
+          <button type="button" class="skill-link" data-course-category="Business"><span data-i18n="skills.viewBusiness">व्यवसाय कोर्स देखें</span> <span aria-hidden="true">→</span></button>
+        </article>
+      </div>
+    </section>
+
+    <section class="free-classes-section section-shell" id="free-classes" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="demos.eyebrow">कोई भुगतान नहीं। कोई दबाव नहीं।</p>
+          <h2><span data-i18n="demos.title">मुफ़्त</span> <span class="serif-accent" data-i18n="demos.accent">डेमो कक्षा देखें।</span></h2>
+          <p class="section-intro" data-i18n="demos.description">कोर्स चुनने से पहले एक पाठ देखें। देखने के लिए खाता ज़रूरी नहीं।</p>
+        </div>
+        <button class="text-action desktop-link" type="button" data-tour-open><span data-i18n="demos.tour">प्लेटफ़ॉर्म टूर देखें</span> <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="demo-grid" id="demo-grid" aria-live="polite">
+        <p class="loading-message" data-i18n="demos.loading">मुफ़्त कक्षाएँ लोड हो रही हैं…</p>
+      </div>
+      <p class="catalog-note" data-i18n="demos.note">कुछ डेमो लिंक अभी उदाहरण के लिए हैं। लॉन्च से पहले इन्हें अपनी कक्षाओं के वीडियो से बदलें।</p>
+    </section>
+
+    <section class="media-section section-shell" id="pdf-library" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="media.pdfEyebrow">पढ़ें और सीखें</p>
+          <h2 data-i18n="media.pdfTitle">किताबें और PDF</h2>
+          <p class="section-intro" data-i18n="media.pdfDescription">गाइड और बुक समरी को ब्राउज़ करें, प्रीव्यू करें या डाउनलोड करें।</p>
+        </div>
+      </div>
+      <div class="media-toolbar">
+        <label class="search-box media-search-box">
+          <span class="sr-only" data-i18n="media.pdfSearchLabel">PDF खोजें</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="pdf-search" type="search" autocomplete="off" placeholder="किताबों और PDF में खोजें..." data-i18n-placeholder="media.pdfSearchPlaceholder">
+        </label>
+        <div class="category-list media-filters" id="pdf-filters" role="group" aria-label="PDF श्रेणी के अनुसार छाँटें" data-i18n-aria-label="media.pdfFilterLabel"></div>
+      </div>
+      <div class="media-grid" id="pdf-grid" aria-live="polite">
+        <p class="loading-message" data-i18n="media.loading">मीडिया लाइब्रेरी लोड हो रही है…</p>
+      </div>
+      <p class="empty-state media-empty-state" id="pdf-empty" hidden></p>
+    </section>
+
+    <section class="media-section section-shell" id="daily-videos" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="media.videoEyebrow">देखें और सीखें</p>
+          <h2 data-i18n="media.videoHeading">दैनिक वीडियो पाठ</h2>
+          <p class="section-intro" data-i18n="media.videoDescription">अपलोड किए गए वीडियो सीधे यहाँ देखें।</p>
+        </div>
+      </div>
+      <div class="media-toolbar">
+        <label class="search-box media-search-box">
+          <span class="sr-only" data-i18n="media.videoSearchLabel">वीडियो खोजें</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="video-search" type="search" autocomplete="off" placeholder="वीडियो में खोजें..." data-i18n-placeholder="media.videoSearchPlaceholder">
+        </label>
+        <div class="category-list media-filters" id="video-filters" role="group" aria-label="वीडियो श्रेणी के अनुसार छाँटें" data-i18n-aria-label="media.videoFilterLabel"></div>
+      </div>
+      <div class="media-grid" id="video-grid" aria-live="polite">
+        <p class="loading-message" data-i18n="media.loading">मीडिया लाइब्रेरी लोड हो रही है…</p>
+      </div>
+      <p class="empty-state media-empty-state" id="video-empty" hidden></p>
+    </section>
+
+    <section class="media-section section-shell" id="audio-library" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="media.audioEyebrow">सुनें और दोहराएँ</p>
+          <h2 data-i18n="media.audioHeading">ऑडियो पाठ</h2>
+          <p class="section-intro" data-i18n="media.audioDescription">ऑडियो पाठ चलाएँ और उसकी अवधि देखें।</p>
+        </div>
+      </div>
+      <div class="media-toolbar">
+        <label class="search-box media-search-box">
+          <span class="sr-only" data-i18n="media.audioSearchLabel">ऑडियो खोजें</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="audio-search" type="search" autocomplete="off" placeholder="ऑडियो में खोजें..." data-i18n-placeholder="media.audioSearchPlaceholder">
+        </label>
+        <div class="category-list media-filters" id="audio-filters" role="group" aria-label="ऑडियो श्रेणी के अनुसार छाँटें" data-i18n-aria-label="media.audioFilterLabel"></div>
+      </div>
+      <div class="media-grid" id="audio-grid" aria-live="polite">
+        <p class="loading-message" data-i18n="media.loading">मीडिया लाइब्रेरी लोड हो रही है…</p>
+      </div>
+      <p class="empty-state media-empty-state" id="audio-empty" hidden></p>
+    </section>
+
+    <section class="courses-section section-shell" id="courses" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="courses.eyebrow">शुरुआत करने की सही जगह</p>
+          <h2><span data-i18n="courses.title">अपना अगला</span> <span class="serif-accent" data-i18n="courses.accent">कोर्स चुनें।</span></h2>
+          <p class="section-intro" data-i18n="courses.description">छोटे पाठों से काम के कौशल सीखें और अपनी प्रगति देखें।</p>
+          <p class="catalog-note" data-i18n="courses.note">शुरुआती कोर्स सूची — लॉन्च से पहले जानकारी, कीमत और वीडियो जाँचें।</p>
+        </div>
+        <a class="text-action desktop-link" href="#all-courses"><span data-i18n="courses.all">सभी कोर्स देखें</span> <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="course-toolbar" id="all-courses">
+        <div class="category-list" id="category-list" role="group" aria-label="श्रेणी के अनुसार कोर्स छाँटें" data-i18n-aria-label="courses.filter"></div>
+      </div>
+      <div class="course-grid" id="course-grid" aria-live="polite">
+        <p class="loading-message" data-i18n="courses.loading">कोर्स ढूँढ़े जा रहे हैं…</p>
+      </div>
+      <p class="empty-state" id="empty-courses" hidden><span id="empty-courses-message" data-i18n="courses.empty">इस खोज से कोई कोर्स नहीं मिला। दूसरा शब्द या श्रेणी आज़माएँ।</span> <a id="empty-courses-free-link" href="#free-classes" data-i18n="courses.freeLink" hidden>मुफ़्त डेमो कक्षाएँ देखें</a></p>
+    </section>
+
+    <section class="doubt-section section-shell" id="doubt-session" data-reveal>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="doubts.eyebrow">सवाल पूछें, सीखते रहें</p>
+          <h2 data-i18n="doubts.title">डाउट सेशन</h2>
+          <p class="section-intro" data-i18n="doubts.description">अपना सवाल भेजें। आपके निजी सवाल सिर्फ़ आपको और एडमिन को दिखेंगे; जवाब दिए गए सवाल सभी साइन-इन किए हुए विद्यार्थियों के लिए उपलब्ध होंगे।</p>
+        </div>
+      </div>
+      <div class="doubt-auth-gate" id="doubt-auth-gate">
+        <p data-i18n="doubts.signInRequired">डाउट सेशन देखने या सवाल पूछने के लिए पहले साइन इन करें।</p>
+        <button class="button button-dark" id="doubt-sign-in" type="button" data-i18n="doubts.signIn">साइन इन करें</button>
+      </div>
+      <div class="doubt-workspace" id="doubt-workspace" hidden>
+        <form class="doubt-form" id="doubt-form">
+          <h3 data-i18n="doubts.askHeading">अपना सवाल भेजें</h3>
+          <label class="form-field">
+            <span data-i18n="doubts.name">आपका नाम</span>
+            <input id="doubt-name" name="name" type="text" readonly>
+          </label>
+          <label class="form-field">
+            <span data-i18n="doubts.topic">विषय</span>
+            <input id="doubt-topic" name="topic" type="text" minlength="2" maxlength="80" required>
+          </label>
+          <label class="form-field">
+            <span data-i18n="doubts.question">आपका सवाल</span>
+            <textarea id="doubt-question" name="question" rows="5" minlength="10" maxlength="3000" required></textarea>
+          </label>
+          <label class="form-field">
+            <span data-i18n="doubts.image">तस्वीर (वैकल्पिक)</span>
+            <input id="doubt-image" name="image" type="file" accept="image/png,image/jpeg,image/webp">
+            <small data-i18n="doubts.imageHint">PNG, JPEG या WebP · अधिकतम 1 MB</small>
+          </label>
+          <div class="doubt-image-preview" id="doubt-image-preview" hidden>
+            <img id="doubt-image-preview-img" alt="" data-i18n-alt="doubts.imageAlt">
+            <button class="button button-quiet" id="doubt-image-clear" type="button" data-i18n="doubts.clearImage">तस्वीर हटाएँ</button>
+          </div>
+          <p class="form-error" id="doubt-form-error" role="alert" hidden></p>
+          <button class="button button-dark" id="doubt-submit" type="submit" data-i18n="doubts.submit">सवाल भेजें</button>
+        </form>
+        <section class="doubt-board" aria-labelledby="doubt-board-title">
+          <div class="doubt-board-heading">
+            <div>
+              <h3 id="doubt-board-title" data-i18n="doubts.boardHeading">सवाल और जवाब</h3>
+              <p class="doubt-role-note" id="doubt-role-note"></p>
+            </div>
+            <label class="search-box doubt-search">
+              <span class="search-icon" aria-hidden="true">⌕</span>
+              <span class="sr-only" data-i18n="doubts.searchLabel">सवाल खोजें</span>
+              <input id="doubt-search" type="search" placeholder="विषय या सवाल खोजें..." data-i18n-placeholder="doubts.searchPlaceholder">
+            </label>
+          </div>
+          <div class="doubt-filters category-list" id="doubt-filters" role="group" aria-label="सवालों को स्थिति से छाँटें" data-i18n-aria-label="doubts.filterLabel"></div>
+          <p class="doubt-load-status" id="doubt-load-status" role="status" aria-live="polite"></p>
+          <div class="doubt-list" id="doubt-list"></div>
+          <p class="empty-state" id="doubt-empty" hidden></p>
+        </section>
+      </div>
+    </section>
+
+    <section class="learning-section section-shell" id="my-learning" hidden>
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" data-i18n="learning.eyebrow">आपकी पढ़ाई की जगह</p>
+          <h2><span data-i18n="learning.title">अपनी</span> <span class="serif-accent" data-i18n="learning.accent">रफ़्तार बनाए रखें।</span></h2>
+          <p class="section-intro" id="learning-intro" data-i18n="learning.description">आपके कोर्स और प्रगति, सब एक जगह।</p>
+        </div>
+        <a class="text-action" href="#courses"><span data-i18n="learning.findAnother">दूसरा कोर्स खोजें</span> <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="course-grid" id="learning-grid"></div>
+      <div class="learning-empty" id="learning-empty" hidden>
+        <span class="empty-illustration" aria-hidden="true">✦</span>
+        <h3 data-i18n="learning.emptyTitle">आपका अगला पसंदीदा कोर्स आपका इंतज़ार कर रहा है।</h3>
+        <p data-i18n="learning.emptyDescription">किसी कोर्स में नाम लिखाएँ—वह यहीं आपकी पढ़ाई में दिखेगा।</p>
+        <a class="button button-dark" href="#courses"><span data-i18n="hero.courses">कोर्स देखें</span> <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="player-section section-shell" id="course-player" hidden>
+      <button class="text-action back-link" type="button" id="back-to-learning"><span aria-hidden="true">←</span> <span data-i18n="player.back">मेरी पढ़ाई पर वापस जाएँ</span></button>
+      <div class="player-heading">
+        <div>
+          <p class="eyebrow" id="player-course-category"></p>
+          <h2 id="player-course-title"></h2>
+        </div>
+        <div class="progress-label"><span id="progress-count">0 में से 0 पाठ</span><span class="progress-track"><progress id="progress-fill" class="progress-meter" max="100" value="0" aria-label="कोर्स की प्रगति" data-i18n-aria-label="player.progress"></progress></span></div>
+      </div>
+      <div class="learning-layout">
+        <div class="video-column">
+          <div class="video-frame" id="video-frame">
+            <div class="video-placeholder">
+              <span class="video-placeholder-icon">▶</span>
+              <p data-i18n="player.placeholder">पढ़ाई शुरू करने के लिए कोई पाठ चुनें</p>
+            </div>
+          </div>
+          <div class="lesson-detail">
+            <div><p class="eyebrow" data-i18n="player.now">अभी पढ़ रहे हैं</p><h3 id="lesson-title" data-i18n="player.chooseLesson">एक पाठ चुनें</h3></div>
+            <button class="button button-dark" id="complete-lesson-button" type="button" disabled><span data-i18n="player.completed">पूरा हुआ</span> <span aria-hidden="true">✓</span></button>
+          </div>
+        </div>
+        <aside class="lesson-panel">
+          <h3 data-i18n="player.lessons">कोर्स के पाठ</h3>
+          <p class="lesson-panel-subtitle" id="lesson-count-label"></p>
+          <ol class="lesson-list" id="lesson-list"></ol>
+        </aside>
+      </div>
+    </section>
+
+    <section class="newsletter section-shell">
+      <div class="newsletter-card">
+        <div>
+          <p class="eyebrow" data-i18n="newsletter.eyebrow">सीखने की जिज्ञासा बनाए रखें</p>
+          <h2><span data-i18n="newsletter.title">छोटी-सी</span> <span class="serif-accent" data-i18n="newsletter.accent">प्रगति</span> <span data-i18n="newsletter.suffix">भी मायने रखती है।</span></h2>
+          <p data-i18n="newsletter.description">कोर्स चुनें, छोटे पाठ पूरे करें और अपनी पढ़ाई की प्रगति सँभालकर रखें।</p>
+        </div>
+        <a class="button button-light" href="#courses"><span data-i18n="hero.courses">कोर्स देखें</span> <span aria-hidden="true">↗</span></a>
+        <span class="newsletter-spark" aria-hidden="true">✳</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-top section-shell">
+      <div class="footer-brand-block">
+        <a class="brand footer-brand" href="#home" aria-label="The PCStudio होम" data-i18n-aria-label="footer.home">The PCStudio</a>
+        <p data-i18n="footer.description">The PCStudio से आसान समझ, काम के विचार और उपयोगी कौशल सीखें।</p>
+        <button class="button button-light footer-tour-button" type="button" data-tour-open><span aria-hidden="true">▶</span> <span data-i18n="footer.tour">प्लेटफ़ॉर्म टूर देखें</span></button>
+      </div>
+      <nav class="footer-nav-grid" aria-label="The PCStudio quick links" data-i18n-aria-label="footer.quickLinksLabel">
+        <div class="footer-column">
+          <h2 data-i18n="footer.explore">देखें</h2>
+          <a href="#courses" data-i18n="footer.courses">सभी कोर्स</a>
+          <a href="#skills" data-i18n="footer.skills">कौशल के रास्ते</a>
+          <a href="#free-classes" data-i18n="footer.demos">मुफ़्त डेमो कक्षाएँ</a>
+          <a href="#pdf-library" data-i18n="menu.books">किताबें और PDF</a>
+          <a href="#daily-videos" data-i18n="menu.dailyVideo">दैनिक वीडियो</a>
+          <a href="#audio-library" data-i18n="menu.audio">ऑडियो पाठ</a>
+          <a href="#doubt-session" data-i18n="menu.doubts">डाउट सेशन</a>
+          <button type="button" data-action="my-learning" data-i18n="menu.myLearning">मेरी पढ़ाई</button>
+        </div>
+        <div class="footer-column">
+          <h2 data-i18n="footer.exams">सरकारी परीक्षाएँ</h2>
+          <button type="button" data-course-query="UPSC" data-i18n="footer.upsc">UPSC &amp; State PSC</button>
+          <button type="button" data-course-query="SSC CGL" data-i18n="footer.ssc">SSC CGL</button>
+          <button type="button" data-course-query="Banking" data-i18n="footer.banking">बैंकिंग परीक्षाएँ</button>
+          <button type="button" data-course-query="Railway" data-i18n="footer.railway">रेलवे RRB</button>
+          <button type="button" data-course-query="CTET" data-i18n="footer.teaching">CTET &amp; TET</button>
+          <h2 class="footer-subheading" data-i18n="footer.skillsHeading">कौशल</h2>
+          <button type="button" data-course-category="Development" data-i18n="footer.coding">कोडिंग और सॉफ़्टवेयर</button>
+          <button type="button" data-course-category="Data" data-i18n="footer.data">डेटा और विश्लेषण</button>
+          <button type="button" data-course-category="Design" data-i18n="footer.design">डिज़ाइन</button>
+          <button type="button" data-course-category="Business" data-i18n="footer.business">व्यवसाय</button>
+          <button type="button" data-course-category="Career" data-i18n="footer.career">करियर कौशल</button>
+        </div>
+      </nav>
+      <form class="footer-contact-form" id="enquiry-form" novalidate>
+        <h2 data-i18n="contact.title">Send an enquiry</h2>
+        <p data-i18n="contact.description">Tell us how we can help. Your email app will prepare a draft for you to review and send.</p>
+        <label class="form-field">
+          <span data-i18n="contact.name">Your name</span>
+          <input id="enquiry-name" name="name" type="text" autocomplete="name" maxlength="80" required>
+        </label>
+        <label class="form-field">
+          <span data-i18n="contact.emailOrPhone">Email or phone</span>
+          <input id="enquiry-contact" name="contact" type="text" autocomplete="email" maxlength="254" required>
+        </label>
+        <label class="form-field">
+          <span data-i18n="contact.message">Message</span>
+          <textarea id="enquiry-message" name="message" rows="3" minlength="10" maxlength="2000" required></textarea>
+        </label>
+        <p class="form-error" id="enquiry-error" role="alert" hidden></p>
+        <button class="button button-light" id="enquiry-submit" type="submit" data-i18n="contact.prepare">Prepare enquiry</button>
+        <a class="button button-light enquiry-draft-link" id="enquiry-draft-link" hidden data-i18n="contact.openDraft">Open email draft</a>
+        <p class="footer-contact-note" data-i18n="contact.privacyNote">Your details are not stored on this website.</p>
+      </form>
+    </div>
+    <section class="footer-community section-shell" aria-label="Social media and WhatsApp" data-i18n-aria-label="footer.communityLabel">
+      <div class="footer-social-column">
+        <h2 data-i18n="footer.social">The PCStudio को फ़ॉलो करें</h2>
+        <nav class="social-links" aria-label="The PCStudio के सोशल मीडिया" data-i18n-aria-label="footer.socialLinksLabel">
+          <a class="social-link" data-social="youtube" data-config-link="YOUTUBE_URL" target="_blank" rel="noopener noreferrer" aria-label="YouTube पर The PCStudio" data-i18n-aria-label="social.youtube">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
+            <span>The PCStudio</span>
+          </a>
+          <a class="social-link is-placeholder" data-social="facebook" data-config-link="FACEBOOK_URL" target="_blank" rel="noopener noreferrer" aria-label="Facebook पर The PCStudio" data-i18n-aria-label="social.facebook">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5V10H7v3h2.8v8h3.7Z"/></svg>
+            <span>Facebook</span>
+          </a>
+          <a class="social-link" data-social="instagram" data-config-link="INSTAGRAM_URL" target="_blank" rel="noopener noreferrer" aria-label="Instagram पर The PCStudio" data-i18n-aria-label="social.instagram">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm0 2.2A2.8 2.8 0 0 0 4.2 7v10A2.8 2.8 0 0 0 7 19.8h10a2.8 2.8 0 0 0 2.8-2.8V7A2.8 2.8 0 0 0 17 4.2H7Zm5 2.1a5.7 5.7 0 1 1 0 11.4 5.7 5.7 0 0 1 0-11.4Zm0 2.2a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Zm5.9-3.1a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6Z"/></svg>
+            <span>Instagram</span>
+          </a>
+          <a class="social-link" data-social="linkedin" data-config-link="LINKEDIN_URL" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn पर The PCStudio" data-i18n-aria-label="social.linkedin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.13 1.44-2.13 2.94v5.67H9.35V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.26 2.37 4.26 5.45v6.29ZM5.34 7.43a2.06 2.06 0 1 1 0-4.12 2.06 2.06 0 0 1 0 4.12Zm1.78 13.02H3.56V9h3.56v11.45ZM22.23 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.23.79 24 1.77 24h20.46c.98 0 1.77-.77 1.77-1.73V1.73C24 .77 23.21 0 22.23 0Z"/></svg>
+            <span>LinkedIn</span>
+          </a>
+          <a class="social-link" data-social="telegram" data-config-link="TELEGRAM_URL" target="_blank" rel="noopener noreferrer" aria-label="Telegram पर The PCStudio" data-i18n-aria-label="social.telegram">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.9 3.2 20.3 21c-.3 1.3-1 1.6-2.1 1l-5.8-4.3-2.8 2.7c-.3.3-.6.6-1.2.6l.4-5.9L19.6 6c.4-.4-.1-.6-.6-.2L5.5 14.4l-5.7-1.8c-1.2-.4-1.2-1.2.3-1.8L22.4 2c1-.4 1.9.2 1.5 1.2Z"/></svg>
+            <span>Telegram</span>
+          </a>
+        </nav>
+      </div>
+      <div class="footer-whatsapp-column">
+        <p class="eyebrow" data-i18n="whatsapp.eyebrow">Need a quick response?</p>
+        <a class="footer-whatsapp-card" data-config-link="WHATSAPP_LINK" target="_blank" rel="noopener noreferrer">
+          <span class="whatsapp-card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.5 0 .2 5.3.2 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.4-1.7a11.8 11.8 0 0 0 5.7 1.4h.1c6.5 0 11.8-5.3 11.8-11.9 0-3.1-1.2-6-3.5-8.3ZM12.1 21.7c-1.8 0-3.6-.5-5.1-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.8 9.8 0 1 1 8.6 4.7Zm5.4-7.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5-.1-.1-.7-1.6-1-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.1-.3-.2-.6-.3Z"/></svg>
+          </span>
+          <span class="whatsapp-card-copy">
+            <strong data-i18n="whatsapp.title">Chat with us on WhatsApp</strong>
+            <small data-i18n="whatsapp.description">Open WhatsApp to ask about courses and enrolment.</small>
+            <span class="whatsapp-card-action"><span data-i18n="whatsapp.open">Open WhatsApp</span> <span aria-hidden="true">↗</span></span>
+          </span>
+        </a>
+      </div>
+    </section>
+    <div class="footer-bottom section-shell">
+      <span>© <span id="current-year"></span> The PCStudio</span>
+      <span data-i18n="footer.tagline">अपनी गति से सीखें। प्रगति सुरक्षित रखें।</span>
+      <nav class="footer-policy-links" aria-label="Policies" data-i18n-aria-label="footer.policiesLabel">
+        <a data-config-link="PRIVACY_POLICY_URL" data-i18n="footer.privacy">Privacy Policy</a>
+        <a data-config-link="TERM_URL" data-i18n="footer.terms">Terms</a>
+        <a data-config-link="REFUND_POLICY_URL" data-i18n="footer.refunds">Refund Policy</a>
+      </nav>
+      <a href="#home"><span data-i18n="footer.backToTop">ऊपर जाएँ</span> ↑</a>
+    </div>
+  </footer>
+  <a class="whatsapp-float" data-config-link="WHATSAPP_LINK" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp पर The PCStudio से संपर्क करें" data-i18n-aria-label="whatsapp.floatLabel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5A11.8 11.8 0 0 0 12.1 0C5.5 0 .2 5.3.2 11.9c0 2.1.6 4.1 1.6 5.9L0 24l6.4-1.7a11.8 11.8 0 0 0 5.7 1.4h.1c6.5 0 11.8-5.3 11.8-11.9 0-3.1-1.2-6-3.5-8.3ZM12.1 21.7c-1.8 0-3.6-.5-5.1-1.4l-.4-.2-3.8 1 1-3.7-.3-.4a9.8 9.8 0 1 1 8.6 4.7Zm5.4-7.3c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.2-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.4-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.4.1-.6l.4-.5.3-.5c.1-.2 0-.4 0-.5-.1-.1-.7-1.6-1-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.6-.1 1.7-.7 1.9-1.4.2-.7.2-1.3.1-1.4-.1-.1-.3-.2-.6-.3Z"/></svg>
+    <span data-i18n="whatsapp.float">WhatsApp Enquiry</span>
+  </a>
+
+  <dialog class="auth-dialog" id="auth-dialog" aria-labelledby="auth-title">
+    <form class="auth-card" id="auth-form" method="dialog">
+      <button class="dialog-close" type="button" id="close-auth" aria-label="साइन इन विंडो बंद करें" data-i18n-aria-label="auth.close">×</button>
+      <div class="brand dialog-brand">The PCStudio</div>
+      <p class="eyebrow" id="auth-eyebrow" data-i18n="auth.welcomeBack">वापसी पर स्वागत है</p>
+      <h2 id="auth-title" data-i18n="auth.loginTitle">आपको देखकर अच्छा लगा।</h2>
+      <p class="auth-description" id="auth-description" data-i18n="auth.loginDescription">जहाँ छोड़ा था, वहीं से सीखना जारी रखने के लिए साइन इन करें।</p>
+      <label class="form-field" id="name-field" hidden><span data-i18n="auth.name">आपका नाम</span><input id="auth-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="80"></label>
+      <label class="form-field"><span data-i18n="auth.email">ईमेल पता</span><input id="auth-email" name="email" type="email" autocomplete="email" required></label>
+      <label class="form-field"><span data-i18n="auth.password">पासवर्ड</span><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <p class="form-error" id="auth-error" role="alert" hidden></p>
+      <button class="button button-dark auth-submit" id="auth-submit" type="submit"><span data-i18n="auth.signIn">साइन इन</span> <span aria-hidden="true">→</span></button>
+      <p class="auth-switch"><span id="auth-switch-prompt">यहाँ नए हैं?</span> <button type="button" id="auth-switch-button">खाता बनाएँ</button></p>
+    </form>
+  </dialog>
+
+  <dialog class="video-dialog" id="demo-dialog" aria-labelledby="demo-title">
+    <div class="video-dialog-card">
+      <button class="dialog-close" type="button" data-close-dialog="demo-dialog" aria-label="डेमो कक्षा बंद करें" data-i18n-aria-label="dialog.close">×</button>
+      <p class="eyebrow" data-i18n="demo.eyebrow">मुफ़्त डेमो कक्षा</p>
+      <h2 id="demo-title" data-i18n="demo.title">डेमो कक्षा</h2>
+      <p class="demo-dialog-description" id="demo-description"></p>
+      <div class="demo-video-frame" id="demo-video-frame"></div>
+      <p class="demo-disclaimer" data-i18n="demo.disclaimer">The PCStudio का छोटा परिचय।</p>
+    </div>
+  </dialog>
+
+  <dialog class="video-dialog pdf-preview-dialog" id="pdf-preview-dialog" aria-labelledby="pdf-preview-title">
+    <div class="video-dialog-card">
+      <button class="dialog-close" type="button" data-close-dialog="pdf-preview-dialog" aria-label="PDF प्रीव्यू बंद करें" data-i18n-aria-label="media.closePreview">×</button>
+      <p class="eyebrow" data-i18n="media.pdfEyebrow">पढ़ें और सीखें</p>
+      <h2 id="pdf-preview-title" data-i18n="media.pdfTitle">किताबें और PDF</h2>
+      <iframe class="pdf-preview-frame" id="pdf-preview-frame" title="PDF प्रीव्यू" data-i18n-title="media.previewFrameTitle"></iframe>
+      <div class="pdf-preview-actions">
+        <a class="button button-dark" id="pdf-preview-download" href="#" download data-i18n="media.download">डाउनलोड करें</a>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog class="video-dialog content-manager-dialog" id="content-manager-dialog" aria-labelledby="content-manager-title">
+    <div class="video-dialog-card">
+      <button class="dialog-close" type="button" data-close-dialog="content-manager-dialog" aria-label="कंटेंट मैनेजर बंद करें" data-i18n-aria-label="contentManager.close">×</button>
+      <p class="eyebrow" data-i18n="contentManager.eyebrow">आपकी मीडिया लाइब्रेरी</p>
+      <h2 id="content-manager-title" data-i18n="contentManager.title">कंटेंट मैनेजर</h2>
+      <p class="content-manager-note" data-i18n="contentManager.localOnly">फाइलें और URL केवल इस ब्राउज़र के IndexedDB में सेव होते हैं। JSON export में विवरण और URL होंगे, फाइल की binary सामग्री नहीं।</p>
+      <div class="content-manager-toolbar">
+        <p id="content-manager-status" role="status" data-i18n="contentManager.loading">सेव किया गया कंटेंट लोड हो रहा है…</p>
+        <button class="button button-dark" id="content-manager-export" type="button" data-i18n="contentManager.export">Updated JSON Export करें</button>
+      </div>
+      <p class="form-error content-manager-error" id="content-manager-error" role="alert" hidden></p>
+
+      <div class="content-manager-forms">
+        <form class="content-manager-form" id="video-upload-form" data-content-type="videos" method="dialog">
+          <h3 data-i18n="contentManager.videoHeading">वीडियो जोड़ें</h3>
+          <label class="form-field"><span data-i18n="contentManager.titleLabel">शीर्षक</span><input name="title" type="text" maxlength="120" required></label>
+          <label class="form-field"><span data-i18n="contentManager.categoryLabel">श्रेणी</span><input name="category" type="text" maxlength="80" required></label>
+          <label class="form-field"><span data-i18n="contentManager.dateLabel">तारीख़</span><input name="date" type="date" required></label>
+          <label class="form-field"><span data-i18n="contentManager.fileLabel">वीडियो फ़ाइल</span><input name="file" type="file" accept="video/*"></label>
+          <label class="form-field"><span data-i18n="contentManager.urlLabel">या HTTPS URL</span><input name="url" type="url" placeholder="https://..." data-i18n-placeholder="contentManager.urlPlaceholder"></label>
+          <button class="button button-dark" type="submit" data-i18n="contentManager.saveVideo">वीडियो सेव करें</button>
+        </form>
+
+        <form class="content-manager-form" id="pdf-upload-form" data-content-type="pdfs" method="dialog">
+          <h3 data-i18n="contentManager.pdfHeading">PDF किताब जोड़ें</h3>
+          <label class="form-field"><span data-i18n="contentManager.titleLabel">शीर्षक</span><input name="title" type="text" maxlength="120" required></label>
+          <label class="form-field"><span data-i18n="contentManager.descriptionLabel">विवरण</span><textarea name="description" maxlength="500" rows="3"></textarea></label>
+          <label class="form-field"><span data-i18n="contentManager.badgeLabel">बैज</span><select name="badge"><option value="Free" data-i18n="contentManager.badgeFree">Free</option><option value="New" data-i18n="contentManager.badgeNew">New</option></select></label>
+          <label class="form-field"><span data-i18n="contentManager.fileLabel">PDF फ़ाइल</span><input name="file" type="file" accept="application/pdf,.pdf"></label>
+          <label class="form-field"><span data-i18n="contentManager.urlLabel">या HTTPS URL</span><input name="url" type="url" placeholder="https://..." data-i18n-placeholder="contentManager.urlPlaceholder"></label>
+          <button class="button button-dark" type="submit" data-i18n="contentManager.savePdf">PDF सेव करें</button>
+        </form>
+
+        <form class="content-manager-form" id="audio-upload-form" data-content-type="audio" method="dialog">
+          <h3 data-i18n="contentManager.audioHeading">ऑडियो पाठ जोड़ें</h3>
+          <label class="form-field"><span data-i18n="contentManager.titleLabel">शीर्षक</span><input name="title" type="text" maxlength="120" required></label>
+          <label class="form-field"><span data-i18n="contentManager.topicLabel">विषय</span><input name="topic" type="text" maxlength="80" required></label>
+          <label class="form-field"><span data-i18n="contentManager.fileLabel">ऑडियो फ़ाइल</span><input name="file" type="file" accept="audio/*"></label>
+          <label class="form-field"><span data-i18n="contentManager.urlLabel">या HTTPS URL</span><input name="url" type="url" placeholder="https://..." data-i18n-placeholder="contentManager.urlPlaceholder"></label>
+          <button class="button button-dark" type="submit" data-i18n="contentManager.saveAudio">ऑडियो सेव करें</button>
+        </form>
+      </div>
+
+      <section class="content-manager-saved" aria-labelledby="content-manager-saved-title">
+        <h3 id="content-manager-saved-title" data-i18n="contentManager.savedHeading">इस ब्राउज़र में सेव किया गया</h3>
+        <p id="content-manager-empty" data-i18n="contentManager.empty">अभी कोई नया कंटेंट सेव नहीं है।</p>
+        <ul id="content-manager-records"></ul>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog class="video-dialog tour-dialog" id="tour-dialog" aria-labelledby="tour-dialog-title">
+    <div class="video-dialog-card">
+      <button class="dialog-close" type="button" data-close-dialog="tour-dialog" aria-label="प्लेटफ़ॉर्म टूर बंद करें" data-i18n-aria-label="tour.close">×</button>
+      <p class="eyebrow" data-i18n="tour.eyebrow">एक छोटी-सी झलक</p>
+      <h2 id="tour-dialog-title" data-i18n="tour.title">आपकी नई शुरुआत, चार आसान क़दमों में।</h2>
+      <div class="tour-screen" id="tour-screen">
+        <div class="tour-screen-top"><span data-i18n="tour.label">THE PCSTUDIO · प्लेटफ़ॉर्म टूर</span><span id="tour-step-count">01 / 04</span></div>
+        <div class="tour-illustration" id="tour-illustration" aria-hidden="true">◎</div>
+        <div class="tour-slide-copy" aria-live="polite">
+          <h3 id="tour-slide-title"></h3>
+          <p id="tour-slide-description"></p>
+        </div>
+        <progress class="tour-progress" id="tour-progress" max="100" value="25" aria-label="प्लेटफ़ॉर्म टूर की प्रगति" data-i18n-aria-label="tour.progress"></progress>
+        <div class="tour-controls">
+          <button class="button button-light" id="tour-toggle" type="button" data-i18n="tour.pause">रोकें</button>
+          <button class="button button-light" id="tour-next" type="button"><span data-i18n="tour.next">आगे</span> <span aria-hidden="true">→</span></button>
+          <button class="tour-replay" id="tour-replay" type="button" data-i18n="tour.replay">फिर से देखें</button>
+        </div>
+      </div>
+      <p class="tour-transcript" data-i18n="tour.transcript">लक्ष्य चुनें। मुफ़्त कक्षा देखें। अपनी गति से सीखें। अपनी प्रगति देखें।</p>
+    </div>
+  </dialog>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

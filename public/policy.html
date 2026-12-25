@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f8f5">
+  <meta name="description" content="The PCStudio policies and contact information.">
+  <title>The PCStudio — Policies</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css?v=10">
+  <script src="/config.js?v=3" defer></script>
+  <script src="/policy.js?v=1" defer></script>
+</head>
+<body class="policy-page">
+  <a class="skip-link" href="#policy-content" data-policy-copy="skip">मुख्य सामग्री पर जाएँ</a>
+  <header class="policy-header">
+    <a class="policy-brand" href="/" aria-label="The PCStudio home" data-policy-copy-aria="home">
+      <img src="/favicon.svg" alt="">
+      <span>The PCStudio</span>
+    </a>
+    <div class="policy-header-actions">
+      <a class="policy-home-link" href="/" data-policy-copy="backHome">मुख्य साइट पर जाएँ</a>
+      <button class="icon-button policy-theme-toggle" id="policy-theme-toggle" type="button" aria-label="Switch to dark mode" title="Switch to dark mode">☾</button>
+      <div class="policy-language" role="group" aria-label="Choose language" data-policy-copy-aria="language">
+        <button type="button" data-policy-language="en" aria-pressed="false">EN</button>
+        <button type="button" data-policy-language="hi" aria-pressed="false">हिंदी</button>
+      </div>
+    </div>
+  </header>
+  <main class="policy-main" id="policy-content">
+    <nav class="policy-tabs" aria-label="Policies" data-policy-copy-aria="navigation">
+      <a href="/policy.html?policy=privacy" data-policy-tab="privacy" data-policy-copy="privacy">गोपनीयता नीति</a>
+      <a href="/policy.html?policy=terms" data-policy-tab="terms" data-policy-copy="terms">नियम और शर्तें</a>
+      <a href="/policy.html?policy=refund" data-policy-tab="refund" data-policy-copy="refund">रिफ़ंड नीति</a>
+    </nav>
+    <article class="policy-card" aria-labelledby="policy-title" aria-live="polite">
+      <p class="policy-updated" id="policy-updated">Loading policy...</p>
+      <h1 id="policy-title">नीति लोड हो रही है…</h1>
+      <p class="policy-intro" id="policy-intro"></p>
+      <aside class="policy-notice" id="policy-notice"></aside>
+      <div class="policy-sections" id="policy-sections"></div>
+      <section class="policy-contact" aria-labelledby="policy-contact-heading">
+        <h2 id="policy-contact-heading">संपर्क करें</h2>
+        <p id="policy-contact-copy">नीति से जुड़े सवालों के लिए The PCStudio से संपर्क करें।</p>
+        <div class="policy-contact-links">
+          <a id="policy-email-link"></a>
+          <a id="policy-phone-link"></a>
+          <a id="policy-whatsapp-link" target="_blank" rel="noopener noreferrer"></a>
+        </div>
+      </section>
+      <p class="policy-error" id="policy-error" role="alert" hidden></p>
+    </article>
+    <footer class="policy-footer">
+      <span>© <span id="policy-year"></span> The PCStudio</span>
+      <a href="/" data-policy-copy="backHome">मुख्य साइट पर जाएँ</a>
+    </footer>
+  </main>
+</body>
+</html>

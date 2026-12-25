@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="30" fill="#1d3028"/>
+  <circle cx="32" cy="32" r="26.5" fill="none" stroke="#e6d69d" stroke-width="2"/>
+  <circle cx="32" cy="32" r="21.5" fill="none" stroke="#668271" stroke-width="1"/>
+  <text x="32" y="39" fill="#f5f3e8" font-family="Arial, sans-serif" font-size="18" font-weight="700" letter-spacing="-1" text-anchor="middle">PC</text>
+</svg>
