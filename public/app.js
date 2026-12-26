@@ -6,6 +6,7 @@
   const state = {
     categories: [],
     courses: [],
+    allCourses: [],
     demoClasses: [],
     mediaLibrary: null,
     mediaLibraryError: false,
@@ -14,6 +15,19 @@
     contentStorageError: null,
     mediaCategory: { pdfs: "All", videos: "All", audio: "All" },
     mediaQuery: { pdfs: "", videos: "", audio: "" },
+    voiceNotes: [],
+    voiceActiveId: null,
+    voiceLoadFailed: false,
+    voiceRecordedBlob: null,
+    voiceRecordedFileName: "",
+    voiceRecordPreviewUrl: null,
+    voiceRecorder: null,
+    voiceRecordChunks: [],
+    voiceRecordTimer: null,
+    voiceRecordStartedAt: 0,
+    videoPlaylist: [],
+    videoActiveId: null,
+    videoLoadFailed: false,
     language: "hi",
     theme: "light",
     activeCategory: "All",
@@ -86,13 +100,12 @@
     courseGrid: document.getElementById("course-grid"),
     categoryList: document.getElementById("category-list"),
     courseSearch: document.getElementById("course-search"),
+    headerSearchResults: document.getElementById("header-search-results"),
     emptyCourses: document.getElementById("empty-courses"),
     emptyCoursesMessage: document.getElementById("empty-courses-message"),
     emptyCoursesFreeLink: document.getElementById("empty-courses-free-link"),
     demoGrid: document.getElementById("demo-grid"),
     pdfGrid: document.getElementById("pdf-grid"),
-    videoGrid: document.getElementById("video-grid"),
-    audioGrid: document.getElementById("audio-grid"),
     pdfFilters: document.getElementById("pdf-filters"),
     videoFilters: document.getElementById("video-filters"),
     audioFilters: document.getElementById("audio-filters"),
@@ -102,6 +115,70 @@
     pdfEmpty: document.getElementById("pdf-empty"),
     videoEmpty: document.getElementById("video-empty"),
     audioEmpty: document.getElementById("audio-empty"),
+    videoGate: document.getElementById("video-auth-gate"),
+    videoSignInButton: document.getElementById("video-sign-in"),
+    videoWorkspace: document.getElementById("video-workspace"),
+    videoLayout: document.querySelector(".video-layout"),
+    videoRoleNote: document.getElementById("video-role-note"),
+    videoTrackTotal: document.getElementById("video-track-total"),
+    videoNowBadge: document.getElementById("video-now-badge"),
+    videoNowIndex: document.getElementById("video-now-index"),
+    videoNowCategory: document.getElementById("video-now-category"),
+    videoNowTitle: document.getElementById("video-now-title"),
+    videoNowDescription: document.getElementById("video-now-description"),
+    videoNowDate: document.getElementById("video-now-date"),
+    videoNowDuration: document.getElementById("video-now-duration"),
+    videoPlaylistPlayer: document.getElementById("video-playlist-player"),
+    videoPrevButton: document.getElementById("video-prev-button"),
+    videoPlayToggle: document.getElementById("video-play-toggle"),
+    videoNextButton: document.getElementById("video-next-button"),
+    videoAutoplay: document.getElementById("video-autoplay"),
+    videoLoadStatus: document.getElementById("video-load-status"),
+    videoPlaylistList: document.getElementById("video-playlist-list"),
+    videoUploadPanel: document.getElementById("video-upload-panel"),
+    videoPlaylistUploadForm: document.getElementById("video-playlist-upload-form"),
+    videoPlaylistTitle: document.getElementById("video-playlist-title"),
+    videoPlaylistCategory: document.getElementById("video-playlist-category"),
+    videoPlaylistDate: document.getElementById("video-playlist-date"),
+    videoPlaylistDescription: document.getElementById("video-playlist-description"),
+    videoPlaylistFile: document.getElementById("video-playlist-file"),
+    videoPlaylistFileHint: document.getElementById("video-playlist-file-hint"),
+    videoPlaylistUploadError: document.getElementById("video-playlist-upload-error"),
+    videoPlaylistUploadSubmit: document.getElementById("video-playlist-upload-submit"),
+    voiceGate: document.getElementById("voice-auth-gate"),
+    voiceSignInButton: document.getElementById("voice-sign-in"),
+    voiceWorkspace: document.getElementById("voice-workspace"),
+    voiceLayout: document.querySelector(".voice-layout"),
+    voiceRoleNote: document.getElementById("voice-role-note"),
+    voiceTrackTotal: document.getElementById("voice-track-total"),
+    voiceNowBadge: document.getElementById("voice-now-badge"),
+    voiceNowIndex: document.getElementById("voice-now-index"),
+    voiceNowCategory: document.getElementById("voice-now-category"),
+    voiceNowTitle: document.getElementById("voice-now-title"),
+    voiceNowDescription: document.getElementById("voice-now-description"),
+    voiceNowDate: document.getElementById("voice-now-date"),
+    voiceNowDuration: document.getElementById("voice-now-duration"),
+    voicePlayer: document.getElementById("voice-player"),
+    voicePrevButton: document.getElementById("voice-prev-button"),
+    voicePlayToggle: document.getElementById("voice-play-toggle"),
+    voiceNextButton: document.getElementById("voice-next-button"),
+    voiceAutoplay: document.getElementById("voice-autoplay"),
+    voiceLoadStatus: document.getElementById("voice-load-status"),
+    voicePlaylistList: document.getElementById("voice-playlist-list"),
+    voiceUploadPanel: document.getElementById("voice-upload-panel"),
+    voiceRecorderBox: document.getElementById("voice-recorder-box"),
+    voiceRecordButton: document.getElementById("voice-record-button"),
+    voiceRecordStatus: document.getElementById("voice-record-status"),
+    voiceRecordPreview: document.getElementById("voice-record-preview"),
+    voiceUploadForm: document.getElementById("voice-upload-form"),
+    voiceTitle: document.getElementById("voice-title"),
+    voiceCategory: document.getElementById("voice-category"),
+    voiceDate: document.getElementById("voice-date"),
+    voiceDescription: document.getElementById("voice-description"),
+    voiceFile: document.getElementById("voice-file"),
+    voiceFileHint: document.getElementById("voice-file-hint"),
+    voiceUploadError: document.getElementById("voice-upload-error"),
+    voiceUploadSubmit: document.getElementById("voice-upload-submit"),
     pdfPreviewDialog: document.getElementById("pdf-preview-dialog"),
     pdfPreviewTitle: document.getElementById("pdf-preview-title"),
     pdfPreviewFrame: document.getElementById("pdf-preview-frame"),
@@ -194,20 +271,6 @@
       search: elements.pdfSearch,
       empty: elements.pdfEmpty,
       emptyKey: "media.emptyPdfs"
-    },
-    videos: {
-      grid: elements.videoGrid,
-      filters: elements.videoFilters,
-      search: elements.videoSearch,
-      empty: elements.videoEmpty,
-      emptyKey: "media.emptyVideos"
-    },
-    audio: {
-      grid: elements.audioGrid,
-      filters: elements.audioFilters,
-      search: elements.audioSearch,
-      empty: elements.audioEmpty,
-      emptyKey: "media.emptyAudio"
     }
   };
   let contentDatabasePromise;
@@ -281,7 +344,7 @@
   function isSupportedUploadFile(file, type) {
     const extensions = {
       videos: [".mp4", ".m4v", ".webm", ".mov", ".ogv"],
-      audio: [".mp3", ".m4a", ".wav", ".ogg", ".oga", ".opus", ".aac", ".flac"],
+      audio: [".mp3", ".m4a", ".wav", ".ogg", ".oga", ".opus", ".aac", ".flac", ".webm"],
       pdfs: [".pdf"]
     };
     const allowedExtensions = extensions[type];
@@ -319,6 +382,7 @@
     state.mediaObjectUrls = [];
     if (state.doubtImageUrl) URL.revokeObjectURL(state.doubtImageUrl);
     state.doubtImageUrl = null;
+    clearVoiceRecording();
   });
 
   function readPreference(key, fallback) {
@@ -416,6 +480,11 @@
     if (state.user) {
       updateAccountUI();
       renderDoubts();
+      renderVoicePlaylist();
+      renderVideoPlaylist();
+    } else {
+      renderVoiceAccess();
+      renderVideoAccess();
     }
     if (state.activeCourse) {
       document.getElementById("player-course-category").textContent = getCategoryLabel(state.activeCourse.category);
@@ -582,6 +651,8 @@
     elements.getStartedButton.hidden = signedIn;
     elements.accountChip.hidden = !signedIn;
     renderDoubtAccess();
+    renderVoiceAccess();
+    renderVideoAccess();
     if (!signedIn) return;
     elements.accountName.textContent = state.user.name;
     elements.accountAvatar.textContent = getInitials(state.user.name);
@@ -612,6 +683,104 @@
     if (filter.category) return course.category === filter.category;
     if (filter.freeOnly) return course.isFree === true;
     return true;
+  }
+
+  function getCourseSearchBlob(course) {
+    const enCopy = translations.en?.courses?.[course.id] || {};
+    const hiCopy = translations.hi?.courses?.[course.id] || {};
+    const enCat = translations.en?.categories?.[course.category] || course.category;
+    const hiCat = translations.hi?.categories?.[course.category] || course.category;
+    const enLevel = translations.en?.levels?.[course.level] || course.level;
+    const hiLevel = translations.hi?.levels?.[course.level] || course.level;
+    return [
+      course.id, course.title, course.subtitle, course.category, course.level,
+      enCopy.title, enCopy.subtitle, hiCopy.title, hiCopy.subtitle,
+      enCat, hiCat, enLevel, hiLevel
+    ].filter(Boolean).join(" ").toLowerCase();
+  }
+
+  function getMatchingHeaderCourses(rawQuery) {
+    const query = rawQuery.trim().toLowerCase();
+    if (!query) return [];
+    const pool = state.allCourses.length > 0 ? state.allCourses : state.courses;
+    return pool.filter((course) => getCourseSearchBlob(course).includes(query));
+  }
+
+  function hideHeaderSearchResults() {
+    if (!elements.headerSearchResults) return;
+    elements.headerSearchResults.hidden = true;
+    elements.courseSearch.setAttribute("aria-expanded", "false");
+  }
+
+  function renderHeaderSearchResults(rawQuery) {
+    if (!elements.headerSearchResults) return;
+    const query = rawQuery.trim();
+    if (!query) {
+      elements.headerSearchResults.replaceChildren();
+      hideHeaderSearchResults();
+      return;
+    }
+
+    const matches = getMatchingHeaderCourses(query);
+    elements.headerSearchResults.replaceChildren();
+    if (matches.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "header-search-empty";
+      empty.textContent = t("search.noMatch", { query });
+      elements.headerSearchResults.append(empty);
+    } else {
+      matches.forEach((course) => {
+        const localized = getCourseCopy(course);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "header-search-item";
+        button.setAttribute("role", "option");
+        button.dataset.searchCourseId = course.id;
+
+        const info = document.createElement("span");
+        info.className = "header-search-item-info";
+        const title = document.createElement("span");
+        title.className = "header-search-item-title";
+        title.textContent = localized.title;
+        const meta = document.createElement("span");
+        meta.className = "header-search-item-meta";
+        meta.textContent = `${getCategoryLabel(course.category)} · ${getLevelLabel(course.level)}`;
+        info.append(title, meta);
+
+        const price = document.createElement("span");
+        price.className = "header-search-item-price";
+        price.textContent = formatPrice(course.priceInr);
+
+        button.append(info, price);
+        elements.headerSearchResults.append(button);
+      });
+    }
+    elements.headerSearchResults.hidden = false;
+    elements.courseSearch.setAttribute("aria-expanded", "true");
+  }
+
+  function focusCourseInGrid(courseId) {
+    hideHeaderSearchResults();
+    state.activeCategory = "All";
+    const pool = state.allCourses.length > 0 ? state.allCourses : state.courses;
+    const course = pool.find((item) => item.id === courseId);
+    if (course) {
+      const localized = getCourseCopy(course);
+      state.query = localized.title;
+      elements.courseSearch.value = localized.title;
+    }
+    state.courses = pool;
+    renderCategories();
+    renderCourses();
+    const targetCard = courseId
+      ? elements.courseGrid.querySelector(`[data-course-id="${courseId}"]`)?.closest(".course-card")
+      : elements.courseGrid.querySelector(".course-card");
+    const scrollTarget = targetCard || document.getElementById("courses");
+    scrollTarget.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (targetCard) {
+      targetCard.classList.add("is-search-highlight");
+      window.setTimeout(() => targetCard.classList.remove("is-search-highlight"), 2600);
+    }
   }
 
   function createCourseCard(course, options = {}) {
@@ -732,11 +901,10 @@
 
   function renderCourses() {
     const query = state.query.trim().toLowerCase();
-    const courses = state.courses.filter((course) => {
+    const pool = state.allCourses.length > 0 ? state.allCourses : state.courses;
+    const courses = pool.filter((course) => {
       const matchesCategory = matchesCourseFilter(course);
-      const localized = getCourseCopy(course);
-      const searchable = `${course.title} ${course.subtitle} ${course.category} ${course.level} ${localized.title} ${localized.subtitle} ${getCategoryLabel(course.category)}`.toLowerCase();
-      return matchesCategory && (!query || searchable.includes(query));
+      return matchesCategory && (!query || getCourseSearchBlob(course).includes(query));
     });
 
     elements.courseGrid.replaceChildren();
@@ -806,7 +974,8 @@
   }
 
   function createMediaEntry(record) {
-    if (!mediaSections[record.type] || typeof record.id !== "string" || typeof record.title !== "string") {
+    const validTypes = new Set(["pdfs", "videos", "audio"]);
+    if (!validTypes.has(record.type) || typeof record.id !== "string" || typeof record.title !== "string") {
       throw new Error("A saved upload has invalid metadata.");
     }
 
@@ -867,9 +1036,13 @@
       elements.contentManagerRecords.append(row);
     });
 
-    const canSave = Boolean(state.mediaLibrary) && !state.mediaLibraryError && !storageError;
-    document.querySelectorAll(".content-manager-form button[type='submit']").forEach((button) => {
-      button.disabled = !canSave;
+    const canSaveLocal = Boolean(state.mediaLibrary) && !state.mediaLibraryError && !storageError;
+    const isAdmin = state.user?.role === "admin";
+    document.querySelectorAll(".content-manager-form").forEach((form) => {
+      const type = form.dataset.contentType;
+      const button = form.querySelector("button[type='submit']");
+      if (!button) return;
+      button.disabled = type === "pdfs" ? !canSaveLocal : !(canSaveLocal || isAdmin);
     });
     elements.contentManagerExport.disabled = !state.mediaLibrary || state.mediaLibraryError;
   }
@@ -1161,6 +1334,79 @@
       return;
     }
 
+    if (file && !rawUrl && (type === "audio" || type === "videos")) {
+      if (!state.user || state.user.role !== "admin") {
+        setContentManagerError(t("contentManager.adminRequiredForPlaylist"));
+        return;
+      }
+      const maxSize = type === "audio" ? 25 * 1024 * 1024 : 150 * 1024 * 1024;
+      if (file.size > maxSize) {
+        setContentManagerError(t(type === "audio" ? "voice.fileTooLarge" : "vplaylist.fileTooLarge"));
+        return;
+      }
+
+      const now = new Date();
+      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+      const category = type === "videos"
+        ? form.elements.namedItem("category").value.trim() || "Daily Videos"
+        : form.elements.namedItem("topic").value.trim() || "Voice Notes";
+      const date = type === "videos" ? (form.elements.namedItem("date").value || today) : today;
+      const endpoint = type === "audio" ? "/api/voice-notes" : "/api/video-playlist";
+      const headers = type === "audio"
+        ? {
+          "Content-Type": file.type || "application/octet-stream",
+          "X-Voice-Note-Title": encodeURIComponent(title),
+          "X-Voice-Note-Category": encodeURIComponent(category),
+          "X-Voice-Note-Date": encodeURIComponent(date),
+          "X-Voice-Note-Description": "",
+          "X-Voice-Note-Filename": encodeURIComponent(file.name)
+        }
+        : {
+          "Content-Type": file.type || "application/octet-stream",
+          "X-Video-Title": encodeURIComponent(title),
+          "X-Video-Category": encodeURIComponent(category),
+          "X-Video-Date": encodeURIComponent(date),
+          "X-Video-Description": "",
+          "X-Video-Filename": encodeURIComponent(file.name)
+        };
+
+      const submitButton = form.querySelector("button[type='submit']");
+      submitButton.disabled = true;
+      setContentManagerError("");
+      try {
+        const response = await fetch(endpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers,
+          body: file
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = data.error;
+          throw new Error(message ? translations[state.language].errors[message] || message : t("error.generic"));
+        }
+        state.mediaCategory[type] = "All";
+        if (type === "audio") {
+          state.voiceActiveId = data.voiceNote?.id || null;
+          await loadVoiceNotes();
+          elements.contentManagerStatus.textContent = t("contentManager.audioUploadedToPlaylist");
+          showToast(t("contentManager.audioUploadedToPlaylist"));
+        } else {
+          state.videoActiveId = data.video?.id || null;
+          await loadVideoPlaylist();
+          elements.contentManagerStatus.textContent = t("contentManager.videoUploadedToPlaylist");
+          showToast(t("contentManager.videoUploadedToPlaylist"));
+        }
+        form.reset();
+        if (type === "videos") setDefaultVideoDate();
+      } catch (error) {
+        setContentManagerError(error.message);
+      } finally {
+        submitButton.disabled = false;
+      }
+      return;
+    }
+
     let sourceUrl = null;
     if (rawUrl) {
       try {
@@ -1223,8 +1469,9 @@
     }
 
     state.localUploads.unshift(record);
+    if (!Array.isArray(state.mediaLibrary[type])) state.mediaLibrary[type] = [];
     state.mediaLibrary[type].unshift(item);
-    renderMediaSection(type);
+    if (mediaSections[type]) renderMediaSection(type);
     renderContentManagerState();
     elements.contentManagerStatus.textContent = t("contentManager.itemSaved");
     form.reset();
@@ -1674,14 +1921,707 @@
   }
 
   async function refreshCatalog() {
-    const query = new URLSearchParams();
-    if (state.query) query.set("q", state.query);
-    const filter = courseFilters.find((item) => item.value === state.activeCategory);
-    if (filter?.category) query.set("category", filter.category);
-    else if (!filter && state.activeCategory !== "All") query.set("category", state.activeCategory);
-    const result = await api(`/api/courses?${query.toString()}`);
+    const result = await api("/api/courses");
+    state.allCourses = result.courses;
     state.courses = result.courses;
     renderCourses();
+  }
+
+  function formatFileSize(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return "";
+    if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function formatRecordingClock(ms) {
+    const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+    const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, "0");
+    const seconds = String(totalSeconds % 60).padStart(2, "0");
+    return `${minutes}:${seconds}`;
+  }
+
+  function setDefaultVoiceDate() {
+    if (!elements.voiceDate) return;
+    const now = new Date();
+    elements.voiceDate.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function stopVoiceRecorderStream() {
+    window.clearInterval(state.voiceRecordTimer);
+    state.voiceRecordTimer = null;
+    if (state.voiceRecorder && state.voiceRecorder.state !== "inactive") {
+      state.voiceRecorder.stop();
+    }
+    state.voiceRecorder?.stream?.getTracks().forEach((track) => track.stop());
+    state.voiceRecorder = null;
+    if (elements.voiceRecordButton) {
+      elements.voiceRecordButton.classList.remove("is-recording");
+      elements.voiceRecordButton.textContent = t("voice.recordStart");
+    }
+  }
+
+  function clearVoiceRecording() {
+    stopVoiceRecorderStream();
+    if (state.voiceRecordPreviewUrl) URL.revokeObjectURL(state.voiceRecordPreviewUrl);
+    state.voiceRecordPreviewUrl = null;
+    state.voiceRecordedBlob = null;
+    state.voiceRecordedFileName = "";
+    state.voiceRecordChunks = [];
+    if (elements.voiceRecordPreview) {
+      elements.voiceRecordPreview.pause();
+      elements.voiceRecordPreview.removeAttribute("src");
+      elements.voiceRecordPreview.hidden = true;
+    }
+    if (elements.voiceRecordStatus) elements.voiceRecordStatus.textContent = "";
+  }
+
+  function toggleVoiceRecording() {
+    if (state.voiceRecorder && state.voiceRecorder.state === "recording") {
+      stopVoiceRecorderStream();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof window.MediaRecorder !== "function") {
+      elements.voiceUploadError.textContent = t("voice.recordDenied");
+      elements.voiceUploadError.hidden = false;
+      return;
+    }
+
+    elements.voiceUploadError.hidden = true;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then((stream) => {
+      const mimeType = window.MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : window.MediaRecorder.isTypeSupported("audio/webm")
+          ? "audio/webm"
+          : "";
+      const recorder = mimeType ? new window.MediaRecorder(stream, { mimeType }) : new window.MediaRecorder(stream);
+      state.voiceRecorder = recorder;
+      state.voiceRecordChunks = [];
+      state.voiceRecordStartedAt = Date.now();
+      elements.voiceRecordButton.classList.add("is-recording");
+      elements.voiceRecordButton.textContent = t("voice.recordStop");
+      elements.voiceRecordStatus.textContent = t("voice.recording", { time: "00:00" });
+      state.voiceRecordTimer = window.setInterval(() => {
+        elements.voiceRecordStatus.textContent = t("voice.recording", {
+          time: formatRecordingClock(Date.now() - state.voiceRecordStartedAt)
+        });
+      }, 500);
+
+      recorder.addEventListener("dataavailable", (event) => {
+        if (event.data && event.data.size > 0) state.voiceRecordChunks.push(event.data);
+      });
+      recorder.addEventListener("stop", () => {
+        stream.getTracks().forEach((track) => track.stop());
+        window.clearInterval(state.voiceRecordTimer);
+        state.voiceRecordTimer = null;
+        elements.voiceRecordButton.classList.remove("is-recording");
+        elements.voiceRecordButton.textContent = t("voice.recordStart");
+        if (state.voiceRecordChunks.length === 0) return;
+        const type = recorder.mimeType || "audio/webm";
+        const ext = type.includes("ogg") ? ".ogg" : type.includes("mp4") ? ".m4a" : ".webm";
+        const blob = new Blob(state.voiceRecordChunks, { type });
+        state.voiceRecordedBlob = blob;
+        state.voiceRecordedFileName = `voice-note-${Date.now()}${ext}`;
+        if (state.voiceRecordPreviewUrl) URL.revokeObjectURL(state.voiceRecordPreviewUrl);
+        state.voiceRecordPreviewUrl = URL.createObjectURL(blob);
+        elements.voiceRecordPreview.src = state.voiceRecordPreviewUrl;
+        elements.voiceRecordPreview.hidden = false;
+        elements.voiceFile.value = "";
+        elements.voiceRecordStatus.textContent = t("voice.recordedReady", { size: formatFileSize(blob.size) });
+      });
+      recorder.start();
+    }).catch(() => {
+      elements.voiceUploadError.textContent = t("voice.recordDenied");
+      elements.voiceUploadError.hidden = false;
+    });
+  }
+
+  function getFilteredVoiceNotes() {
+    const query = state.mediaQuery.audio.trim().toLowerCase();
+    return state.voiceNotes.filter((note) => {
+      const matchesCategory = state.mediaCategory.audio === "All" || note.category === state.mediaCategory.audio;
+      const searchable = [
+        note.title, note.titleHi, note.description, note.descriptionHi,
+        note.category, getCategoryLabel(note.category), note.fileName
+      ].filter(Boolean).join(" ").toLowerCase();
+      return matchesCategory && (!query || searchable.includes(query));
+    });
+  }
+
+  function updateVoiceTransportButtons() {
+    const isPlaying = !elements.voicePlayer.paused && !elements.voicePlayer.ended;
+    elements.voicePlayToggle.textContent = t(isPlaying ? "voice.pause" : "voice.play");
+    const filtered = getFilteredVoiceNotes();
+    const hasTracks = filtered.length > 0;
+    elements.voicePrevButton.disabled = !hasTracks;
+    elements.voicePlayToggle.disabled = !hasTracks;
+    elements.voiceNextButton.disabled = !hasTracks;
+  }
+
+  function selectVoiceTrack(noteId, autoPlay = false) {
+    const filtered = getFilteredVoiceNotes();
+    const list = filtered.length > 0 ? filtered : state.voiceNotes;
+    const index = list.findIndex((item) => item.id === noteId);
+    const note = index >= 0 ? list[index] : list[0];
+    if (!note) {
+      state.voiceActiveId = null;
+      elements.voicePlayer.pause();
+      elements.voicePlayer.removeAttribute("src");
+      elements.voicePlayer.load();
+      elements.voiceNowTitle.textContent = t("voice.selectTrack");
+      elements.voiceNowDescription.textContent = "";
+      elements.voiceNowDate.textContent = "";
+      elements.voiceNowDuration.textContent = "";
+      elements.voiceNowCategory.textContent = t("voice.playlistLabel");
+      elements.voiceNowIndex.textContent = "00 / 00";
+      elements.voiceNowBadge.textContent = "PLAYLIST";
+      updateVoiceTransportButtons();
+      return;
+    }
+
+    const displayIndex = index >= 0 ? index + 1 : 1;
+    const isSameTrack = state.voiceActiveId === note.id && elements.voicePlayer.getAttribute("src") === note.audioUrl;
+    state.voiceActiveId = note.id;
+    elements.voiceNowTitle.textContent = getMediaText(note, "title") || note.fileName;
+    elements.voiceNowDescription.textContent = getMediaText(note, "description");
+    elements.voiceNowCategory.textContent = getCategoryLabel(note.category);
+    elements.voiceNowDate.dateTime = note.date;
+    elements.voiceNowDate.textContent = t("media.addedOn", { date: formatMediaDate(note.date) });
+    elements.voiceNowIndex.textContent = `${String(displayIndex).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
+    elements.voiceNowBadge.textContent = note.isSeed ? "AUDIO" : t("voice.nowPlaying").toUpperCase();
+    if (!isSameTrack) {
+      elements.voiceNowDuration.textContent = formatFileSize(note.sizeBytes);
+      elements.voicePlayer.src = note.audioUrl;
+    }
+
+    elements.voicePlaylistList.querySelectorAll(".voice-track-row").forEach((row) => {
+      const active = Number(row.dataset.voiceId) === note.id;
+      row.classList.toggle("is-active", active);
+      const btn = row.querySelector(".voice-track-play");
+      if (btn) btn.setAttribute("aria-current", String(active));
+    });
+
+    if (autoPlay) {
+      elements.voicePlayer.play().catch((error) => {
+        if (error?.name === "AbortError" || error?.name === "NotAllowedError") return;
+        showToast(t("media.playbackFailed"), true);
+      });
+    }
+    updateVoiceTransportButtons();
+  }
+
+  function stepVoiceTrack(delta) {
+    const filtered = getFilteredVoiceNotes();
+    if (filtered.length === 0) return;
+    const currentIndex = filtered.findIndex((item) => item.id === state.voiceActiveId);
+    const nextIndex = currentIndex < 0
+      ? 0
+      : (currentIndex + delta + filtered.length) % filtered.length;
+    selectVoiceTrack(filtered[nextIndex].id, true);
+  }
+
+  function renderVoiceAccess() {
+    const signedIn = Boolean(state.user);
+    const isAdmin = signedIn && state.user.role === "admin";
+    elements.voiceGate.hidden = signedIn;
+    elements.voiceWorkspace.hidden = !signedIn;
+    elements.voiceUploadPanel.hidden = !isAdmin;
+    elements.voiceLayout.classList.toggle("is-student", !isAdmin);
+    if (!signedIn) {
+      elements.voicePlayer.pause();
+      elements.voicePlayer.removeAttribute("src");
+      elements.voicePlaylistList.replaceChildren();
+      elements.audioFilters.replaceChildren();
+      clearVoiceRecording();
+      return;
+    }
+    elements.voiceRoleNote.textContent = t(isAdmin ? "voice.adminRoleNote" : "voice.studentRoleNote");
+    if (isAdmin && !elements.voiceDate.value) setDefaultVoiceDate();
+    if (isAdmin && (!navigator.mediaDevices || typeof window.MediaRecorder !== "function")) {
+      elements.voiceRecorderBox.hidden = true;
+    }
+  }
+
+  function renderVoicePlaylist() {
+    if (!state.user) {
+      renderVoiceAccess();
+      return;
+    }
+
+    const categories = ["All", ...new Set(state.voiceNotes.map((item) => item.category).filter(Boolean))];
+    if (!categories.includes(state.mediaCategory.audio)) state.mediaCategory.audio = "All";
+    elements.audioFilters.replaceChildren();
+    categories.forEach((category) => {
+      const button = document.createElement("button");
+      button.className = "category-chip";
+      button.type = "button";
+      button.dataset.voiceCategory = category;
+      button.textContent = category === "All" ? t("category.all") : getCategoryLabel(category);
+      button.setAttribute("aria-pressed", String(state.mediaCategory.audio === category));
+      elements.audioFilters.append(button);
+    });
+
+    const filtered = getFilteredVoiceNotes();
+    elements.voiceTrackTotal.textContent = t("voice.trackCount", { count: state.voiceNotes.length });
+    elements.voiceLoadStatus.textContent = state.voiceLoadFailed ? t("voice.loadFailed") : "";
+    elements.voicePlaylistList.replaceChildren();
+
+    const isAdmin = state.user.role === "admin";
+    filtered.forEach((note, index) => {
+      const row = document.createElement("li");
+      row.className = `voice-track-row${note.id === state.voiceActiveId ? " is-active" : ""}`;
+      row.dataset.voiceId = String(note.id);
+
+      const playButton = document.createElement("button");
+      playButton.className = "voice-track-play";
+      playButton.type = "button";
+      playButton.dataset.voicePlay = String(note.id);
+      playButton.setAttribute("aria-current", String(note.id === state.voiceActiveId));
+      playButton.setAttribute("aria-label", t("voice.playAria", { title: getMediaText(note, "title") || note.fileName }));
+
+      const num = document.createElement("span");
+      num.className = "voice-track-num";
+      num.setAttribute("aria-hidden", "true");
+      num.textContent = note.id === state.voiceActiveId ? "♫" : String(index + 1).padStart(2, "0");
+
+      const info = document.createElement("span");
+      info.className = "voice-track-info";
+      const title = document.createElement("span");
+      title.className = "voice-track-title";
+      title.textContent = getMediaText(note, "title") || note.fileName;
+      const sub = document.createElement("span");
+      sub.className = "voice-track-sub";
+      const sizeText = formatFileSize(note.sizeBytes);
+      sub.textContent = [formatMediaDate(note.date), sizeText].filter(Boolean).join(" · ");
+      info.append(title, sub);
+
+      const tag = document.createElement("span");
+      tag.className = "voice-track-tag";
+      tag.textContent = getCategoryLabel(note.category);
+
+      playButton.append(num, info, tag);
+      row.append(playButton);
+
+      if (isAdmin) {
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "button button-outline voice-track-delete";
+        deleteButton.type = "button";
+        deleteButton.dataset.voiceDelete = String(note.id);
+        deleteButton.textContent = t("voice.delete");
+        row.append(deleteButton);
+      }
+
+      elements.voicePlaylistList.append(row);
+    });
+
+    elements.audioEmpty.hidden = state.voiceLoadFailed || filtered.length > 0;
+    if (!elements.audioEmpty.hidden) {
+      elements.audioEmpty.textContent = state.voiceNotes.length === 0
+        ? t("voice.empty")
+        : t("voice.noResults");
+    }
+
+    if (filtered.length > 0) {
+      const stillVisible = filtered.some((item) => item.id === state.voiceActiveId);
+      selectVoiceTrack(stillVisible ? state.voiceActiveId : filtered[0].id, false);
+    } else if (state.voiceNotes.length === 0) {
+      selectVoiceTrack(null, false);
+    } else {
+      updateVoiceTransportButtons();
+    }
+  }
+
+  async function loadVoiceNotes() {
+    if (!state.user) {
+      state.voiceNotes = [];
+      state.voiceActiveId = null;
+      state.voiceLoadFailed = false;
+      renderVoiceAccess();
+      return;
+    }
+    state.voiceLoadFailed = false;
+    elements.voiceLoadStatus.textContent = t("voice.loading");
+    try {
+      const result = await api("/api/voice-notes");
+      if (!result || !Array.isArray(result.voiceNotes)) {
+        throw new Error("Unexpected voice notes response format.");
+      }
+      state.voiceNotes = result.voiceNotes;
+      renderVoicePlaylist();
+    } catch (error) {
+      console.error("Could not load voice note playlist.", error);
+      state.voiceNotes = [];
+      state.voiceLoadFailed = true;
+      renderVoicePlaylist();
+    }
+  }
+
+  async function handleVoiceUpload(event) {
+    event.preventDefault();
+    elements.voiceUploadError.hidden = true;
+    const title = elements.voiceTitle.value.trim();
+    const category = elements.voiceCategory.value.trim() || "Voice Notes";
+    const date = elements.voiceDate.value;
+    const description = elements.voiceDescription.value.trim();
+    const selectedFile = elements.voiceFile.files[0] || null;
+    const payloadBlob = selectedFile || state.voiceRecordedBlob;
+    const fileName = selectedFile?.name || state.voiceRecordedFileName || "voice-note.webm";
+
+    if (!payloadBlob) {
+      elements.voiceUploadError.textContent = t("voice.fileRequired");
+      elements.voiceUploadError.hidden = false;
+      return;
+    }
+    if (payloadBlob.size > 25 * 1024 * 1024) {
+      elements.voiceUploadError.textContent = t("voice.fileTooLarge");
+      elements.voiceUploadError.hidden = false;
+      return;
+    }
+
+    elements.voiceUploadSubmit.disabled = true;
+    elements.voiceUploadSubmit.textContent = t("voice.uploading");
+    try {
+      const response = await fetch("/api/voice-notes", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": payloadBlob.type || "application/octet-stream",
+          "X-Voice-Note-Title": encodeURIComponent(title),
+          "X-Voice-Note-Category": encodeURIComponent(category),
+          "X-Voice-Note-Date": encodeURIComponent(date),
+          "X-Voice-Note-Description": encodeURIComponent(description),
+          "X-Voice-Note-Filename": encodeURIComponent(fileName)
+        },
+        body: payloadBlob
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = data.error;
+        throw new Error(message ? translations[state.language].errors[message] || message : t("error.generic"));
+      }
+      elements.voiceUploadForm.reset();
+      elements.voiceCategory.value = "Voice Notes";
+      setDefaultVoiceDate();
+      elements.voiceFileHint.textContent = t("voice.fileHint");
+      clearVoiceRecording();
+      state.mediaCategory.audio = "All";
+      state.voiceActiveId = data.voiceNote?.id || null;
+      await loadVoiceNotes();
+      showToast(t("voice.uploaded"));
+    } catch (error) {
+      elements.voiceUploadError.textContent = error.message;
+      elements.voiceUploadError.hidden = false;
+    } finally {
+      elements.voiceUploadSubmit.disabled = false;
+      elements.voiceUploadSubmit.textContent = t("voice.uploadButton");
+    }
+  }
+
+  async function deleteVoiceNote(noteId) {
+    const note = state.voiceNotes.find((item) => item.id === noteId);
+    if (!note) return;
+    const label = getMediaText(note, "title") || note.fileName;
+    if (!window.confirm(t("voice.deleteConfirm", { title: label }))) return;
+    try {
+      await api(`/api/voice-notes/${noteId}`, { method: "DELETE" });
+      if (state.voiceActiveId === noteId) state.voiceActiveId = null;
+      await loadVoiceNotes();
+      showToast(t("voice.deleted"));
+    } catch (error) {
+      showToast(error.message, true);
+    }
+  }
+
+  function setDefaultVideoPlaylistDate() {
+    if (!elements.videoPlaylistDate) return;
+    const now = new Date();
+    elements.videoPlaylistDate.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function getFilteredVideoPlaylist() {
+    const query = state.mediaQuery.videos.trim().toLowerCase();
+    return state.videoPlaylist.filter((item) => {
+      const matchesCategory = state.mediaCategory.videos === "All" || item.category === state.mediaCategory.videos;
+      const searchable = [
+        item.title, item.titleHi, item.description, item.descriptionHi,
+        item.category, getCategoryLabel(item.category), item.fileName
+      ].filter(Boolean).join(" ").toLowerCase();
+      return matchesCategory && (!query || searchable.includes(query));
+    });
+  }
+
+  function updateVideoTransportButtons() {
+    const isPlaying = !elements.videoPlaylistPlayer.paused && !elements.videoPlaylistPlayer.ended;
+    elements.videoPlayToggle.textContent = t(isPlaying ? "voice.pause" : "voice.play");
+    const hasTracks = getFilteredVideoPlaylist().length > 0;
+    elements.videoPrevButton.disabled = !hasTracks;
+    elements.videoPlayToggle.disabled = !hasTracks;
+    elements.videoNextButton.disabled = !hasTracks;
+  }
+
+  function selectVideoTrack(videoId, autoPlay = false) {
+    const filtered = getFilteredVideoPlaylist();
+    const list = filtered.length > 0 ? filtered : state.videoPlaylist;
+    const index = list.findIndex((item) => item.id === videoId);
+    const item = index >= 0 ? list[index] : list[0];
+    if (!item) {
+      state.videoActiveId = null;
+      elements.videoPlaylistPlayer.pause();
+      elements.videoPlaylistPlayer.removeAttribute("src");
+      elements.videoPlaylistPlayer.load();
+      elements.videoNowTitle.textContent = t("vplaylist.selectVideo");
+      elements.videoNowDescription.textContent = "";
+      elements.videoNowDate.textContent = "";
+      elements.videoNowDuration.textContent = "";
+      elements.videoNowCategory.textContent = t("vplaylist.playlistLabel");
+      elements.videoNowIndex.textContent = "00 / 00";
+      elements.videoNowBadge.textContent = "PLAYLIST";
+      updateVideoTransportButtons();
+      return;
+    }
+
+    const displayIndex = index >= 0 ? index + 1 : 1;
+    const isSame = state.videoActiveId === item.id && elements.videoPlaylistPlayer.getAttribute("src") === item.videoUrl;
+    state.videoActiveId = item.id;
+    elements.videoNowTitle.textContent = getMediaText(item, "title") || item.fileName;
+    elements.videoNowDescription.textContent = getMediaText(item, "description");
+    elements.videoNowCategory.textContent = getCategoryLabel(item.category);
+    elements.videoNowDate.dateTime = item.date;
+    elements.videoNowDate.textContent = t("media.addedOn", { date: formatMediaDate(item.date) });
+    elements.videoNowIndex.textContent = `${String(displayIndex).padStart(2, "0")} / ${String(list.length).padStart(2, "0")}`;
+    elements.videoNowBadge.textContent = item.isSeed ? "VIDEO" : t("voice.nowPlaying").toUpperCase();
+    if (!isSame) {
+      elements.videoNowDuration.textContent = formatFileSize(item.sizeBytes);
+      elements.videoPlaylistPlayer.src = item.videoUrl;
+    }
+
+    elements.videoPlaylistList.querySelectorAll(".voice-track-row").forEach((row) => {
+      const active = Number(row.dataset.videoId) === item.id;
+      row.classList.toggle("is-active", active);
+      const btn = row.querySelector(".voice-track-play");
+      if (btn) btn.setAttribute("aria-current", String(active));
+    });
+
+    if (autoPlay) {
+      elements.videoPlaylistPlayer.play().catch((error) => {
+        if (error?.name === "AbortError" || error?.name === "NotAllowedError") return;
+        showToast(t("media.playbackFailed"), true);
+      });
+    }
+    updateVideoTransportButtons();
+  }
+
+  function stepVideoTrack(delta) {
+    const filtered = getFilteredVideoPlaylist();
+    if (filtered.length === 0) return;
+    const currentIndex = filtered.findIndex((item) => item.id === state.videoActiveId);
+    const nextIndex = currentIndex < 0
+      ? 0
+      : (currentIndex + delta + filtered.length) % filtered.length;
+    selectVideoTrack(filtered[nextIndex].id, true);
+  }
+
+  function renderVideoAccess() {
+    const signedIn = Boolean(state.user);
+    const isAdmin = signedIn && state.user.role === "admin";
+    elements.videoGate.hidden = signedIn;
+    elements.videoWorkspace.hidden = !signedIn;
+    elements.videoUploadPanel.hidden = !isAdmin;
+    elements.videoLayout.classList.toggle("is-student", !isAdmin);
+    if (!signedIn) {
+      elements.videoPlaylistPlayer.pause();
+      elements.videoPlaylistPlayer.removeAttribute("src");
+      elements.videoPlaylistList.replaceChildren();
+      elements.videoFilters.replaceChildren();
+      return;
+    }
+    elements.videoRoleNote.textContent = t(isAdmin ? "vplaylist.adminRoleNote" : "vplaylist.studentRoleNote");
+    if (isAdmin && !elements.videoPlaylistDate.value) setDefaultVideoPlaylistDate();
+  }
+
+  function renderVideoPlaylist() {
+    if (!state.user) {
+      renderVideoAccess();
+      return;
+    }
+
+    const categories = ["All", ...new Set(state.videoPlaylist.map((item) => item.category).filter(Boolean))];
+    if (!categories.includes(state.mediaCategory.videos)) state.mediaCategory.videos = "All";
+    elements.videoFilters.replaceChildren();
+    categories.forEach((category) => {
+      const button = document.createElement("button");
+      button.className = "category-chip";
+      button.type = "button";
+      button.dataset.videoCategory = category;
+      button.textContent = category === "All" ? t("category.all") : getCategoryLabel(category);
+      button.setAttribute("aria-pressed", String(state.mediaCategory.videos === category));
+      elements.videoFilters.append(button);
+    });
+
+    const filtered = getFilteredVideoPlaylist();
+    elements.videoTrackTotal.textContent = t("vplaylist.videoCount", { count: state.videoPlaylist.length });
+    elements.videoLoadStatus.textContent = state.videoLoadFailed ? t("vplaylist.loadFailed") : "";
+    elements.videoPlaylistList.replaceChildren();
+
+    const isAdmin = state.user.role === "admin";
+    filtered.forEach((item, index) => {
+      const row = document.createElement("li");
+      row.className = `voice-track-row${item.id === state.videoActiveId ? " is-active" : ""}`;
+      row.dataset.videoId = String(item.id);
+
+      const playButton = document.createElement("button");
+      playButton.className = "voice-track-play";
+      playButton.type = "button";
+      playButton.dataset.videoPlay = String(item.id);
+      playButton.setAttribute("aria-current", String(item.id === state.videoActiveId));
+      playButton.setAttribute("aria-label", t("voice.playAria", { title: getMediaText(item, "title") || item.fileName }));
+
+      const num = document.createElement("span");
+      num.className = "voice-track-num";
+      num.setAttribute("aria-hidden", "true");
+      num.textContent = item.id === state.videoActiveId ? "▶" : String(index + 1).padStart(2, "0");
+
+      const info = document.createElement("span");
+      info.className = "voice-track-info";
+      const title = document.createElement("span");
+      title.className = "voice-track-title";
+      title.textContent = getMediaText(item, "title") || item.fileName;
+      const sub = document.createElement("span");
+      sub.className = "voice-track-sub";
+      sub.textContent = [formatMediaDate(item.date), formatFileSize(item.sizeBytes)].filter(Boolean).join(" · ");
+      info.append(title, sub);
+
+      const tag = document.createElement("span");
+      tag.className = "voice-track-tag";
+      tag.textContent = getCategoryLabel(item.category);
+
+      playButton.append(num, info, tag);
+      row.append(playButton);
+
+      if (isAdmin) {
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "button button-outline voice-track-delete";
+        deleteButton.type = "button";
+        deleteButton.dataset.videoDelete = String(item.id);
+        deleteButton.textContent = t("voice.delete");
+        row.append(deleteButton);
+      }
+
+      elements.videoPlaylistList.append(row);
+    });
+
+    elements.videoEmpty.hidden = state.videoLoadFailed || filtered.length > 0;
+    if (!elements.videoEmpty.hidden) {
+      elements.videoEmpty.textContent = state.videoPlaylist.length === 0
+        ? t("vplaylist.empty")
+        : t("vplaylist.noResults");
+    }
+
+    if (filtered.length > 0) {
+      const stillVisible = filtered.some((item) => item.id === state.videoActiveId);
+      selectVideoTrack(stillVisible ? state.videoActiveId : filtered[0].id, false);
+    } else if (state.videoPlaylist.length === 0) {
+      selectVideoTrack(null, false);
+    } else {
+      updateVideoTransportButtons();
+    }
+  }
+
+  async function loadVideoPlaylist() {
+    if (!state.user) {
+      state.videoPlaylist = [];
+      state.videoActiveId = null;
+      state.videoLoadFailed = false;
+      renderVideoAccess();
+      return;
+    }
+    state.videoLoadFailed = false;
+    elements.videoLoadStatus.textContent = t("vplaylist.loading");
+    try {
+      const result = await api("/api/video-playlist");
+      if (!result || !Array.isArray(result.videos)) {
+        throw new Error("Unexpected video playlist response format.");
+      }
+      state.videoPlaylist = result.videos;
+      renderVideoPlaylist();
+    } catch (error) {
+      console.error("Could not load video playlist.", error);
+      state.videoPlaylist = [];
+      state.videoLoadFailed = true;
+      renderVideoPlaylist();
+    }
+  }
+
+  async function handleVideoPlaylistUpload(event) {
+    event.preventDefault();
+    elements.videoPlaylistUploadError.hidden = true;
+    const title = elements.videoPlaylistTitle.value.trim();
+    const category = elements.videoPlaylistCategory.value.trim() || "Daily Videos";
+    const date = elements.videoPlaylistDate.value;
+    const description = elements.videoPlaylistDescription.value.trim();
+    const selectedFile = elements.videoPlaylistFile.files[0] || null;
+
+    if (!selectedFile) {
+      elements.videoPlaylistUploadError.textContent = t("vplaylist.fileRequired");
+      elements.videoPlaylistUploadError.hidden = false;
+      return;
+    }
+    if (selectedFile.size > 150 * 1024 * 1024) {
+      elements.videoPlaylistUploadError.textContent = t("vplaylist.fileTooLarge");
+      elements.videoPlaylistUploadError.hidden = false;
+      return;
+    }
+
+    elements.videoPlaylistUploadSubmit.disabled = true;
+    elements.videoPlaylistUploadSubmit.textContent = t("vplaylist.uploading");
+    try {
+      const response = await fetch("/api/video-playlist", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": selectedFile.type || "application/octet-stream",
+          "X-Video-Title": encodeURIComponent(title),
+          "X-Video-Category": encodeURIComponent(category),
+          "X-Video-Date": encodeURIComponent(date),
+          "X-Video-Description": encodeURIComponent(description),
+          "X-Video-Filename": encodeURIComponent(selectedFile.name)
+        },
+        body: selectedFile
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = data.error;
+        throw new Error(message ? translations[state.language].errors[message] || message : t("error.generic"));
+      }
+      elements.videoPlaylistUploadForm.reset();
+      elements.videoPlaylistCategory.value = "Daily Videos";
+      setDefaultVideoPlaylistDate();
+      elements.videoPlaylistFileHint.textContent = t("vplaylist.fileHint");
+      state.mediaCategory.videos = "All";
+      state.videoActiveId = data.video?.id || null;
+      await loadVideoPlaylist();
+      showToast(t("vplaylist.uploaded"));
+    } catch (error) {
+      elements.videoPlaylistUploadError.textContent = error.message;
+      elements.videoPlaylistUploadError.hidden = false;
+    } finally {
+      elements.videoPlaylistUploadSubmit.disabled = false;
+      elements.videoPlaylistUploadSubmit.textContent = t("vplaylist.uploadButton");
+    }
+  }
+
+  async function deleteVideoPlaylistItem(videoId) {
+    const item = state.videoPlaylist.find((entry) => entry.id === videoId);
+    if (!item) return;
+    const label = getMediaText(item, "title") || item.fileName;
+    if (!window.confirm(t("vplaylist.deleteConfirm", { title: label }))) return;
+    try {
+      await api(`/api/video-playlist/${videoId}`, { method: "DELETE" });
+      if (state.videoActiveId === videoId) state.videoActiveId = null;
+      await loadVideoPlaylist();
+      showToast(t("vplaylist.deleted"));
+    } catch (error) {
+      showToast(error.message, true);
+    }
   }
 
   function renderDoubtAccess() {
@@ -2001,7 +2941,7 @@
       await refreshMyCourses();
       await refreshCatalog();
       updateAccountUI();
-      await loadDoubts();
+      await Promise.all([loadDoubts(), loadVoiceNotes(), loadVideoPlaylist()]);
       elements.authDialog.close();
       showToast(t("toast.welcome", {
         suffix: state.user.name ? `, ${state.user.name.split(/\s+/)[0]}` : ""
@@ -2046,6 +2986,130 @@
 
   function bindEvents() {
     elements.doubtSignInButton.addEventListener("click", () => openAuth("login"));
+    elements.voiceSignInButton.addEventListener("click", () => openAuth("login"));
+    elements.videoSignInButton.addEventListener("click", () => openAuth("login"));
+    elements.videoPlayToggle.addEventListener("click", () => {
+      if (!elements.videoPlaylistPlayer.getAttribute("src")) {
+        const filtered = getFilteredVideoPlaylist();
+        if (filtered[0]) selectVideoTrack(filtered[0].id, true);
+        return;
+      }
+      if (elements.videoPlaylistPlayer.paused) {
+        elements.videoPlaylistPlayer.play().catch((error) => {
+          if (error?.name !== "AbortError") showToast(t("media.playbackFailed"), true);
+        });
+      } else {
+        elements.videoPlaylistPlayer.pause();
+      }
+    });
+    elements.videoPrevButton.addEventListener("click", () => stepVideoTrack(-1));
+    elements.videoNextButton.addEventListener("click", () => stepVideoTrack(1));
+    elements.videoPlaylistPlayer.addEventListener("play", updateVideoTransportButtons);
+    elements.videoPlaylistPlayer.addEventListener("pause", updateVideoTransportButtons);
+    elements.videoPlaylistPlayer.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(elements.videoPlaylistPlayer.duration)) {
+        elements.videoNowDuration.textContent = formatMediaDuration(elements.videoPlaylistPlayer.duration);
+      }
+    });
+    elements.videoPlaylistPlayer.addEventListener("ended", () => {
+      updateVideoTransportButtons();
+      if (elements.videoAutoplay.checked) stepVideoTrack(1);
+    });
+    elements.videoSearch.addEventListener("input", () => {
+      state.mediaQuery.videos = elements.videoSearch.value;
+      renderVideoPlaylist();
+    });
+    elements.videoFilters.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-video-category]");
+      if (!button) return;
+      state.mediaCategory.videos = button.dataset.videoCategory;
+      renderVideoPlaylist();
+    });
+    elements.videoPlaylistList.addEventListener("click", (event) => {
+      const deleteBtn = event.target.closest("[data-video-delete]");
+      if (deleteBtn) {
+        deleteVideoPlaylistItem(Number(deleteBtn.dataset.videoDelete));
+        return;
+      }
+      const playBtn = event.target.closest("[data-video-play]");
+      if (playBtn) {
+        selectVideoTrack(Number(playBtn.dataset.videoPlay), true);
+      }
+    });
+    elements.videoPlaylistFile.addEventListener("change", () => {
+      const file = elements.videoPlaylistFile.files[0];
+      if (!file) {
+        elements.videoPlaylistFileHint.textContent = t("vplaylist.fileHint");
+        return;
+      }
+      elements.videoPlaylistFileHint.textContent = t("voice.selectedFile", {
+        name: file.name,
+        size: formatFileSize(file.size)
+      });
+    });
+    elements.videoPlaylistUploadForm.addEventListener("submit", handleVideoPlaylistUpload);
+    elements.voicePlayToggle.addEventListener("click", () => {
+      if (!elements.voicePlayer.getAttribute("src")) {
+        const filtered = getFilteredVoiceNotes();
+        if (filtered[0]) selectVoiceTrack(filtered[0].id, true);
+        return;
+      }
+      if (elements.voicePlayer.paused) {
+        elements.voicePlayer.play().catch((error) => {
+          if (error?.name !== "AbortError") showToast(t("media.playbackFailed"), true);
+        });
+      } else {
+        elements.voicePlayer.pause();
+      }
+    });
+    elements.voicePrevButton.addEventListener("click", () => stepVoiceTrack(-1));
+    elements.voiceNextButton.addEventListener("click", () => stepVoiceTrack(1));
+    elements.voicePlayer.addEventListener("play", updateVoiceTransportButtons);
+    elements.voicePlayer.addEventListener("pause", updateVoiceTransportButtons);
+    elements.voicePlayer.addEventListener("loadedmetadata", () => {
+      if (Number.isFinite(elements.voicePlayer.duration)) {
+        elements.voiceNowDuration.textContent = formatMediaDuration(elements.voicePlayer.duration);
+      }
+    });
+    elements.voicePlayer.addEventListener("ended", () => {
+      updateVoiceTransportButtons();
+      if (elements.voiceAutoplay.checked) stepVoiceTrack(1);
+    });
+    elements.audioSearch.addEventListener("input", () => {
+      state.mediaQuery.audio = elements.audioSearch.value;
+      renderVoicePlaylist();
+    });
+    elements.audioFilters.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-voice-category]");
+      if (!button) return;
+      state.mediaCategory.audio = button.dataset.voiceCategory;
+      renderVoicePlaylist();
+    });
+    elements.voicePlaylistList.addEventListener("click", (event) => {
+      const deleteBtn = event.target.closest("[data-voice-delete]");
+      if (deleteBtn) {
+        deleteVoiceNote(Number(deleteBtn.dataset.voiceDelete));
+        return;
+      }
+      const playBtn = event.target.closest("[data-voice-play]");
+      if (playBtn) {
+        selectVoiceTrack(Number(playBtn.dataset.voicePlay), true);
+      }
+    });
+    elements.voiceRecordButton.addEventListener("click", toggleVoiceRecording);
+    elements.voiceFile.addEventListener("change", () => {
+      const file = elements.voiceFile.files[0];
+      if (!file) {
+        elements.voiceFileHint.textContent = t("voice.fileHint");
+        return;
+      }
+      clearVoiceRecording();
+      elements.voiceFileHint.textContent = t("voice.selectedFile", {
+        name: file.name,
+        size: formatFileSize(file.size)
+      });
+    });
+    elements.voiceUploadForm.addEventListener("submit", handleVoiceUpload);
     elements.enquiryForm.addEventListener("submit", prepareEnquiry);
     [elements.enquiryName, elements.enquiryContact, elements.enquiryMessage].forEach((field) => {
       field.addEventListener("input", () => {
@@ -2119,13 +3183,42 @@
         button.disabled = false;
       }
     });
-    elements.courseSearch.addEventListener("input", async (event) => {
+    elements.courseSearch.addEventListener("input", (event) => {
       state.query = event.target.value;
-      try {
-        await refreshCatalog();
-      } catch (error) {
-        showToast(error.message, true);
+      if (state.query.trim() && state.activeCategory !== "All") {
+        state.activeCategory = "All";
+        renderCategories();
       }
+      renderCourses();
+      renderHeaderSearchResults(state.query);
+    });
+    elements.courseSearch.addEventListener("focus", () => {
+      if (elements.courseSearch.value.trim()) renderHeaderSearchResults(elements.courseSearch.value);
+    });
+    elements.courseSearch.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        hideHeaderSearchResults();
+        return;
+      }
+      if (event.key === "Enter") {
+        event.preventDefault();
+        const matches = getMatchingHeaderCourses(elements.courseSearch.value);
+        if (matches.length === 1) {
+          focusCourseInGrid(matches[0].id);
+        } else {
+          hideHeaderSearchResults();
+          renderCourses();
+          document.getElementById("courses").scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+    elements.headerSearchResults.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-search-course-id]");
+      if (!button) return;
+      focusCourseInGrid(button.dataset.searchCourseId);
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".header-search-wrap")) hideHeaderSearchResults();
     });
     Object.entries(mediaSections).forEach(([type, section]) => {
       section.search.addEventListener("input", (event) => {
@@ -2235,7 +3328,14 @@
         state.myCourses = [];
         state.doubts = [];
         state.doubtLoadFailed = false;
+        state.voiceNotes = [];
+        state.voiceActiveId = null;
+        state.voiceLoadFailed = false;
+        state.videoPlaylist = [];
+        state.videoActiveId = null;
+        state.videoLoadFailed = false;
         clearDoubtImagePreview();
+        clearVoiceRecording();
         updateAccountUI();
         renderMyCourses();
         showToast(t("toast.signedOut"));
@@ -2275,6 +3375,8 @@
   async function init() {
     document.getElementById("current-year").textContent = String(new Date().getFullYear());
     setDefaultVideoDate();
+    setDefaultVoiceDate();
+    setDefaultVideoPlaylistDate();
     const savedLanguage = readPreference("pcstudio-language", "hi");
     const savedTheme = readPreference("pcstudio-theme", "light");
     state.language = Object.prototype.hasOwnProperty.call(translations, savedLanguage) ? savedLanguage : "hi";
@@ -2292,6 +3394,7 @@
         api("/api/me"),
         api("/api/demo-classes")
       ]);
+      state.allCourses = catalog.courses;
       state.courses = catalog.courses;
       state.categories = categoryResult.categories;
       state.paymentConfig = config;
@@ -2304,7 +3407,7 @@
       renderMyCourses();
       updateAccountUI();
       await loadMediaLibrary();
-      if (state.user) await loadDoubts();
+      if (state.user) await Promise.all([loadDoubts(), loadVoiceNotes(), loadVideoPlaylist()]);
     } catch (error) {
       elements.courseGrid.replaceChildren();
       showToast(t("toast.loadFailed", { error: error.message }), true);

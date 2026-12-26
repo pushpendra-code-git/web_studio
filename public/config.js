@@ -4,7 +4,7 @@ window.PCSTUDIO_CONFIG = Object.freeze({
   BRAND_NAME: "The PCStudio",
   WHATSAPP_LINK: "https://api.whatsapp.com/send/?phone=919532124821&text&type=phone_number&app_absent=0",
   YOUTUBE_URL: "https://www.youtube.com/@sentientstorieslab",
-  FACEBOOK_URL: "",
+  FACEBOOK_URL: "https://www.facebook.com/share/1ADyioyGQs/",
   INSTAGRAM_URL: "https://www.instagram.com/pushpendra.1321",
   LINKEDIN_URL: "https://www.linkedin.com/onboarding/start/?source=coreg",
   TELEGRAM_URL: "https://web.telegram.org/a/?embed=true",

@@ -493,3 +493,190 @@ test("signed Razorpay capture webhooks enroll the matching learner", async () =>
     .send(body)
     .expect(400);
 });
+
+test("voice note playlist requires sign-in, enforces admin upload/delete, and supports range streaming", async () => {
+  await browser.get("/api/voice-notes").expect(401);
+  await browser.get("/api/voice-notes/1/audio").expect(401);
+  await browser.post("/api/voice-notes")
+    .set("Content-Type", "audio/wav")
+    .set("X-Voice-Note-Title", encodeURIComponent("Unauth note"))
+    .set("X-Voice-Note-Filename", encodeURIComponent("note.wav"))
+    .send(Buffer.from("RIFF\x24\x00\x00\x00WAVEfmt "))
+    .expect(401);
+
+  const student = request.agent(app);
+  await student.post("/api/auth/register").send({
+    name: "Listener Student",
+    email: "listener@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+
+  const initialList = await student.get("/api/voice-notes").expect(200);
+  assert.equal(initialList.headers["cache-control"], "private, no-store");
+  assert.equal(initialList.body.voiceNotes.length, 2);
+  assert.ok(initialList.body.voiceNotes.every((note) => note.audioUrl === `/api/voice-notes/${note.id}/audio`));
+  assert.equal("storage_key" in initialList.body.voiceNotes[0], false);
+
+  const seedId = initialList.body.voiceNotes[0].id;
+  const seedRange = await student.get(`/api/voice-notes/${seedId}/audio`)
+    .set("Range", "bytes=0-15")
+    .expect(206);
+  assert.match(seedRange.headers["content-range"], /^bytes 0-15\/\d+$/);
+  assert.equal(seedRange.headers["cache-control"], "private, no-store");
+  assert.equal(seedRange.headers["x-content-type-options"], "nosniff");
+
+  const validWav = Buffer.concat([
+    Buffer.from("RIFF"),
+    Buffer.from([0x24, 0x00, 0x00, 0x00]),
+    Buffer.from("WAVEfmt "),
+    Buffer.alloc(24)
+  ]);
+
+  await student.post("/api/voice-notes")
+    .set("Content-Type", "audio/wav")
+    .set("X-Voice-Note-Title", encodeURIComponent("Blocked note"))
+    .set("X-Voice-Note-Filename", encodeURIComponent("blocked.wav"))
+    .send(validWav)
+    .expect(403);
+  await student.delete(`/api/voice-notes/${seedId}`).expect(403);
+
+  const admin = request.agent(app);
+  const adminReg = await admin.post("/api/auth/register").send({
+    name: "Voice Admin",
+    email: "voice-admin@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  app.locals.db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(adminReg.body.user.id);
+
+  // Reject fake/SVG audio upload
+  await admin.post("/api/voice-notes")
+    .set("Content-Type", "audio/mpeg")
+    .set("X-Voice-Note-Title", encodeURIComponent("Fake audio"))
+    .set("X-Voice-Note-Filename", encodeURIComponent("fake.mp3"))
+    .send(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'></svg>"))
+    .expect(400);
+
+  // Valid upload with Hindi title
+  const upload = await admin.post("/api/voice-notes")
+    .set("Content-Type", "audio/wav")
+    .set("X-Voice-Note-Title", encodeURIComponent("सुबह का वॉइस नोट"))
+    .set("X-Voice-Note-Category", encodeURIComponent("Voice Notes"))
+    .set("X-Voice-Note-Description", encodeURIComponent("Daily reminder"))
+    .set("X-Voice-Note-Date", encodeURIComponent("2026-12-26"))
+    .set("X-Voice-Note-Filename", encodeURIComponent("morning-note.wav"))
+    .send(validWav)
+    .expect(201);
+
+  const newId = upload.body.voiceNote.id;
+  assert.equal(upload.body.voiceNote.title, "सुबह का वॉइस नोट");
+  assert.equal(upload.body.voiceNote.category, "Voice Notes");
+  assert.equal(upload.body.voiceNote.isSeed, false);
+
+  const afterUpload = await student.get("/api/voice-notes").expect(200);
+  assert.equal(afterUpload.body.voiceNotes.length, 3);
+  assert.equal(afterUpload.body.voiceNotes[0].id, newId);
+
+  const streamNew = await student.get(`/api/voice-notes/${newId}/audio`)
+    .set("Range", "bytes=0-3")
+    .expect(206);
+  assert.equal(streamNew.headers["content-range"], `bytes 0-3/${validWav.length}`);
+
+  await admin.delete(`/api/voice-notes/${newId}`).expect(200);
+  const afterDelete = await student.get("/api/voice-notes").expect(200);
+  assert.equal(afterDelete.body.voiceNotes.length, 2);
+});
+
+test("video playlist requires sign-in, seeds creator video, enforces admin upload/delete, and supports range streaming", async () => {
+  await browser.get("/api/video-playlist").expect(401);
+  await browser.get("/api/video-playlist/1/video").expect(401);
+
+  const validMp4 = Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x18]),
+    Buffer.from("ftypisom"),
+    Buffer.from([0x00, 0x00, 0x02, 0x00]),
+    Buffer.from("isomiso2mp41"),
+    Buffer.alloc(32)
+  ]);
+
+  await browser.post("/api/video-playlist")
+    .set("Content-Type", "video/mp4")
+    .set("X-Video-Title", encodeURIComponent("Unauth video"))
+    .set("X-Video-Filename", encodeURIComponent("unauth.mp4"))
+    .send(validMp4)
+    .expect(401);
+
+  const student = request.agent(app);
+  await student.post("/api/auth/register").send({
+    name: "Viewer Student",
+    email: "viewer@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+
+  const initialList = await student.get("/api/video-playlist").expect(200);
+  assert.equal(initialList.headers["cache-control"], "private, no-store");
+  assert.equal(initialList.body.videos.length, 1);
+  assert.equal(initialList.body.videos[0].fileName, "create_a_for_youtube_long.mp4");
+  assert.equal(initialList.body.videos[0].isSeed, true);
+  assert.equal("storage_key" in initialList.body.videos[0], false);
+
+  const seedId = initialList.body.videos[0].id;
+  const seedRange = await student.get(`/api/video-playlist/${seedId}/video`)
+    .set("Range", "bytes=0-15")
+    .expect(206);
+  assert.match(seedRange.headers["content-range"], /^bytes 0-15\/\d+$/);
+  assert.equal(seedRange.headers["cache-control"], "private, no-store");
+  assert.equal(seedRange.headers["x-content-type-options"], "nosniff");
+
+  await student.post("/api/video-playlist")
+    .set("Content-Type", "video/mp4")
+    .set("X-Video-Title", encodeURIComponent("Blocked video"))
+    .set("X-Video-Filename", encodeURIComponent("blocked.mp4"))
+    .send(validMp4)
+    .expect(403);
+  await student.delete(`/api/video-playlist/${seedId}`).expect(403);
+
+  const admin = request.agent(app);
+  const adminReg = await admin.post("/api/auth/register").send({
+    name: "Video Admin",
+    email: "video-admin@example.com",
+    password: "a-strong-password"
+  }).expect(201);
+  app.locals.db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(adminReg.body.user.id);
+
+  // Reject fake/HTML video upload
+  await admin.post("/api/video-playlist")
+    .set("Content-Type", "video/mp4")
+    .set("X-Video-Title", encodeURIComponent("Fake video"))
+    .set("X-Video-Filename", encodeURIComponent("fake.mp4"))
+    .send(Buffer.from("<html><body>not a video</body></html>"))
+    .expect(400);
+
+  // Valid upload with Hindi title
+  const upload = await admin.post("/api/video-playlist")
+    .set("Content-Type", "video/mp4")
+    .set("X-Video-Title", encodeURIComponent("आज का पर्सनल वीडियो"))
+    .set("X-Video-Category", encodeURIComponent("Personal Videos"))
+    .set("X-Video-Description", encodeURIComponent("Daily vlog"))
+    .set("X-Video-Date", encodeURIComponent("2026-12-26"))
+    .set("X-Video-Filename", encodeURIComponent("daily-update.mp4"))
+    .send(validMp4)
+    .expect(201);
+
+  const newId = upload.body.video.id;
+  assert.equal(upload.body.video.title, "आज का पर्सनल वीडियो");
+  assert.equal(upload.body.video.category, "Personal Videos");
+  assert.equal(upload.body.video.isSeed, false);
+
+  const afterUpload = await student.get("/api/video-playlist").expect(200);
+  assert.equal(afterUpload.body.videos.length, 2);
+  assert.equal(afterUpload.body.videos[0].id, newId);
+
+  const streamNew = await student.get(`/api/video-playlist/${newId}/video`)
+    .set("Range", "bytes=0-3")
+    .expect(206);
+  assert.equal(streamNew.headers["content-range"], `bytes 0-3/${validMp4.length}`);
+
+  await admin.delete(`/api/video-playlist/${newId}`).expect(200);
+  const afterDelete = await student.get("/api/video-playlist").expect(200);
+  assert.equal(afterDelete.body.videos.length, 1);
+});

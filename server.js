@@ -23,6 +23,236 @@ const {
 const SESSION_COOKIE = "learnloop_session";
 const SESSION_LIFETIME_SECONDS = 60 * 60 * 24 * 30;
 const DOUBT_IMAGE_MAX_BYTES = 1024 * 1024;
+const VOICE_NOTE_MAX_BYTES = 25 * 1024 * 1024;
+const VIDEO_MAX_BYTES = 150 * 1024 * 1024;
+const VIDEO_MIME_BY_EXT = {
+  ".mp4": "video/mp4",
+  ".m4v": "video/mp4",
+  ".webm": "video/webm",
+  ".mov": "video/quicktime",
+  ".ogv": "video/ogg"
+};
+
+function detectVideoExtension(fileName, contentType) {
+  const rawName = typeof fileName === "string" ? path.basename(fileName) : "";
+  const ext = path.extname(rawName).toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(VIDEO_MIME_BY_EXT, ext)) {
+    return { ext, mimeType: VIDEO_MIME_BY_EXT[ext] };
+  }
+  const cleanType = typeof contentType === "string" ? contentType.split(";")[0].trim().toLowerCase() : "";
+  const fallbackMap = {
+    "video/mp4": ".mp4",
+    "video/x-m4v": ".m4v",
+    "video/webm": ".webm",
+    "video/quicktime": ".mov",
+    "video/ogg": ".ogv"
+  };
+  const mappedExt = fallbackMap[cleanType];
+  if (!mappedExt) return null;
+  return { ext: mappedExt, mimeType: VIDEO_MIME_BY_EXT[mappedExt] };
+}
+
+function isValidVideoBuffer(buffer, ext) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  const asciiHead = buffer.subarray(0, 64).toString("ascii").trimStart().toLowerCase();
+  if (
+    asciiHead.startsWith("<!doctype") ||
+    asciiHead.startsWith("<html") ||
+    asciiHead.startsWith("<svg") ||
+    asciiHead.startsWith("<?xml") ||
+    asciiHead.startsWith("<script")
+  ) return false;
+  if (buffer[0] === 0x4d && buffer[1] === 0x5a) return false;
+  if (buffer.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) return false;
+
+  if (ext === ".mp4" || ext === ".m4v" || ext === ".mov") {
+    const atom = buffer.toString("ascii", 4, 8);
+    return atom === "ftyp" || atom === "moov" || atom === "mdat" || atom === "wide" || atom === "free";
+  }
+  if (ext === ".webm") {
+    return buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  }
+  if (ext === ".ogv") {
+    return buffer.toString("ascii", 0, 4) === "OggS";
+  }
+  return false;
+}
+
+function toPublicVideoItem(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    titleHi: row.title_hi || null,
+    description: row.description || "",
+    descriptionHi: row.description_hi || null,
+    category: row.category || "Daily Videos",
+    playlistName: row.playlist_name || "Video Playlist",
+    date: row.video_date,
+    fileName: row.file_name,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes || 0,
+    videoUrl: `/api/video-playlist/${row.id}/video`,
+    isSeed: row.source_kind === "seed",
+    createdAt: row.created_at
+  };
+}
+
+function sendMediaFileWithRange(request, response, filePath, mimeType, missingMessage) {
+  let stat;
+  try {
+    stat = fs.statSync(filePath);
+  } catch {
+    return response.status(404).json({ error: missingMessage });
+  }
+
+  const totalSize = stat.size;
+  response.set("Cache-Control", "private, no-store");
+  response.set("X-Content-Type-Options", "nosniff");
+  response.set("Accept-Ranges", "bytes");
+  response.type(mimeType);
+
+  const range = request.headers.range;
+  if (range) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(range);
+    if (!match || (match[1] === "" && match[2] === "")) {
+      response.set("Content-Range", `bytes */${totalSize}`);
+      return response.sendStatus(416);
+    }
+    let start = match[1] === "" ? totalSize - Number(match[2]) : Number(match[1]);
+    let end = match[2] === "" ? totalSize - 1 : Number(match[2]);
+    if (match[1] === "") end = totalSize - 1;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= totalSize || end < start) {
+      response.set("Content-Range", `bytes */${totalSize}`);
+      return response.sendStatus(416);
+    }
+    end = Math.min(end, totalSize - 1);
+    response.status(206);
+    response.set("Content-Range", `bytes ${start}-${end}/${totalSize}`);
+    response.set("Content-Length", String(end - start + 1));
+    const stream = fs.createReadStream(filePath, { start, end });
+    stream.on("error", () => response.destroy());
+    return stream.pipe(response);
+  }
+
+  response.set("Content-Length", String(totalSize));
+  const stream = fs.createReadStream(filePath);
+  stream.on("error", () => response.destroy());
+  return stream.pipe(response);
+}
+const VOICE_NOTE_MIME_BY_EXT = {
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".m4a": "audio/mp4",
+  ".aac": "audio/aac",
+  ".ogg": "audio/ogg",
+  ".oga": "audio/ogg",
+  ".opus": "audio/opus",
+  ".webm": "audio/webm",
+  ".flac": "audio/flac"
+};
+
+function detectVoiceNoteExtension(fileName, contentType) {
+  const rawName = typeof fileName === "string" ? path.basename(fileName) : "";
+  const ext = path.extname(rawName).toLowerCase();
+  if (Object.prototype.hasOwnProperty.call(VOICE_NOTE_MIME_BY_EXT, ext)) {
+    return { ext, mimeType: VOICE_NOTE_MIME_BY_EXT[ext] };
+  }
+  const cleanType = typeof contentType === "string" ? contentType.split(";")[0].trim().toLowerCase() : "";
+  const fallbackMap = {
+    "audio/mpeg": ".mp3",
+    "audio/mp3": ".mp3",
+    "audio/wav": ".wav",
+    "audio/x-wav": ".wav",
+    "audio/wave": ".wav",
+    "audio/mp4": ".m4a",
+    "audio/x-m4a": ".m4a",
+    "audio/aac": ".aac",
+    "audio/ogg": ".ogg",
+    "audio/opus": ".opus",
+    "audio/webm": ".webm",
+    "audio/flac": ".flac",
+    "audio/x-flac": ".flac"
+  };
+  const mappedExt = fallbackMap[cleanType];
+  if (!mappedExt) return null;
+  return { ext: mappedExt, mimeType: VOICE_NOTE_MIME_BY_EXT[mappedExt] };
+}
+
+function isValidAudioBuffer(buffer, ext) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) return false;
+  const asciiHead = buffer.subarray(0, 64).toString("ascii").trimStart().toLowerCase();
+  if (
+    asciiHead.startsWith("<!doctype") ||
+    asciiHead.startsWith("<html") ||
+    asciiHead.startsWith("<svg") ||
+    asciiHead.startsWith("<?xml") ||
+    asciiHead.startsWith("<script")
+  ) return false;
+  if (buffer[0] === 0x4d && buffer[1] === 0x5a) return false;
+  if (buffer.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) return false;
+
+  if (ext === ".wav") {
+    return buffer.toString("ascii", 0, 4) === "RIFF" && buffer.toString("ascii", 8, 12) === "WAVE";
+  }
+  if (ext === ".ogg" || ext === ".oga" || ext === ".opus") {
+    return buffer.toString("ascii", 0, 4) === "OggS";
+  }
+  if (ext === ".flac") {
+    return buffer.toString("ascii", 0, 4) === "fLaC";
+  }
+  if (ext === ".m4a") {
+    return buffer.toString("ascii", 4, 8) === "ftyp";
+  }
+  if (ext === ".webm") {
+    return buffer.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
+  }
+  if (ext === ".mp3") {
+    if (buffer.toString("ascii", 0, 3) === "ID3") return true;
+    return buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0;
+  }
+  if (ext === ".aac") {
+    if (buffer[0] === 0xff && (buffer[1] & 0xf0) === 0xf0) return true;
+    return buffer.toString("ascii", 4, 8) === "ftyp";
+  }
+  return false;
+}
+
+function decodeHeaderValue(request, headerName) {
+  const raw = request.get(headerName);
+  if (typeof raw !== "string") return "";
+  try {
+    return decodeURIComponent(raw).trim();
+  } catch {
+    return "";
+  }
+}
+
+function sanitizeVoiceNoteFileName(rawName, fallbackExt) {
+  const base = path.basename(typeof rawName === "string" ? rawName : "")
+    .replace(/[^\w.\-() ]+/g, "_")
+    .trim();
+  if (!base) return `voice-note${fallbackExt}`;
+  return base.length > 140 ? `${base.slice(0, 140 - fallbackExt.length)}${fallbackExt}` : base;
+}
+
+function toPublicVoiceNote(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    titleHi: row.title_hi || null,
+    description: row.description || "",
+    descriptionHi: row.description_hi || null,
+    category: row.category || "Voice Notes",
+    playlistName: row.playlist_name || "Voice Note Playlist",
+    date: row.note_date,
+    fileName: row.file_name,
+    mimeType: row.mime_type,
+    sizeBytes: row.size_bytes || 0,
+    audioUrl: `/api/voice-notes/${row.id}/audio`,
+    isSeed: row.source_kind === "seed",
+    createdAt: row.created_at
+  };
+}
 
 function detectDoubtImageMimeType(image) {
   if (
@@ -131,7 +361,129 @@ function openDatabase(databasePath) {
       created_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS doubt_replies_doubt_idx ON doubt_replies(doubt_id, created_at);
+    CREATE TABLE IF NOT EXISTS app_meta (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS voice_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      title_hi TEXT,
+      description TEXT NOT NULL DEFAULT '',
+      description_hi TEXT,
+      category TEXT NOT NULL DEFAULT 'Voice Notes',
+      playlist_name TEXT NOT NULL DEFAULT 'Voice Note Playlist',
+      note_date TEXT NOT NULL,
+      file_name TEXT NOT NULL,
+      storage_key TEXT NOT NULL,
+      source_kind TEXT NOT NULL DEFAULT 'upload' CHECK (source_kind IN ('seed', 'upload')),
+      mime_type TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS voice_notes_date_idx ON voice_notes(note_date DESC, created_at DESC, id DESC);
   `);
+
+  const seeded = db.prepare("SELECT value FROM app_meta WHERE key = 'voice_notes_seeded'").get();
+  if (!seeded) {
+    const seedAudioDir = path.join(__dirname, "assets", "auidos");
+    const insertSeed = db.prepare(`
+      INSERT INTO voice_notes (
+        title, title_hi, description, description_hi, category, playlist_name,
+        note_date, file_name, storage_key, source_kind, mime_type, size_bytes, uploaded_by, created_at
+      ) VALUES (?, ?, ?, ?, ?, 'Voice Note Playlist', ?, ?, ?, 'seed', ?, ?, NULL, ?)
+    `);
+    const seedTransaction = db.transaction(() => {
+      for (const item of mediaLibrary.audio || []) {
+        const ext = path.extname(item.fileName || "").toLowerCase();
+        const mimeType = VOICE_NOTE_MIME_BY_EXT[ext] || "audio/mpeg";
+        let sizeBytes = 0;
+        try {
+          sizeBytes = fs.statSync(path.join(seedAudioDir, path.basename(item.fileName))).size;
+        } catch {
+          sizeBytes = 0;
+        }
+        const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(item.date || "") ? item.date : new Date().toISOString().slice(0, 10);
+        insertSeed.run(
+          item.title || item.fileName,
+          item.titleHi || null,
+          item.description || "",
+          item.descriptionHi || null,
+          item.category || "Audio Lessons",
+          dateStr,
+          path.basename(item.fileName),
+          path.basename(item.fileName),
+          mimeType,
+          sizeBytes,
+          `${dateStr}T12:00:00.000Z`
+        );
+      }
+      db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('voice_notes_seeded', '1')").run();
+    });
+    seedTransaction();
+  }
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS video_playlist (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      title_hi TEXT,
+      description TEXT NOT NULL DEFAULT '',
+      description_hi TEXT,
+      category TEXT NOT NULL DEFAULT 'Daily Videos',
+      playlist_name TEXT NOT NULL DEFAULT 'Video Playlist',
+      video_date TEXT NOT NULL,
+      file_name TEXT NOT NULL,
+      storage_key TEXT NOT NULL,
+      source_kind TEXT NOT NULL DEFAULT 'upload' CHECK (source_kind IN ('seed', 'upload')),
+      mime_type TEXT NOT NULL,
+      size_bytes INTEGER NOT NULL DEFAULT 0,
+      uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS video_playlist_date_idx ON video_playlist(video_date DESC, created_at DESC, id DESC);
+  `);
+
+  const videosSeeded = db.prepare("SELECT value FROM app_meta WHERE key = 'video_playlist_seeded'").get();
+  if (!videosSeeded) {
+    const seedVideoDir = path.join(__dirname, "assets", "videso");
+    const insertVideoSeed = db.prepare(`
+      INSERT INTO video_playlist (
+        title, title_hi, description, description_hi, category, playlist_name,
+        video_date, file_name, storage_key, source_kind, mime_type, size_bytes, uploaded_by, created_at
+      ) VALUES (?, ?, ?, ?, ?, 'Video Playlist', ?, ?, ?, 'seed', ?, ?, NULL, ?)
+    `);
+    const seedVideoTransaction = db.transaction(() => {
+      for (const item of mediaLibrary.videos || []) {
+        const safeName = path.basename(item.fileName || "");
+        const ext = path.extname(safeName).toLowerCase();
+        const mimeType = VIDEO_MIME_BY_EXT[ext] || "video/mp4";
+        let sizeBytes = 0;
+        try {
+          sizeBytes = fs.statSync(path.join(seedVideoDir, safeName)).size;
+        } catch {
+          sizeBytes = 0;
+        }
+        const dateStr = /^\d{4}-\d{2}-\d{2}$/.test(item.date || "") ? item.date : new Date().toISOString().slice(0, 10);
+        insertVideoSeed.run(
+          item.title || safeName,
+          item.titleHi || null,
+          item.description || "",
+          item.descriptionHi || null,
+          item.category || "Creator Videos",
+          dateStr,
+          safeName,
+          safeName,
+          mimeType,
+          sizeBytes,
+          `${dateStr}T12:00:00.000Z`
+        );
+      }
+      db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('video_playlist_seeded', '1')").run();
+    });
+    seedVideoTransaction();
+  }
   return db;
 }
 
@@ -188,6 +540,22 @@ function createRazorpayClient() {
 
 function createApp(options = {}) {
   const db = options.db || openDatabase(options.dbPath);
+  const voiceNotesDir = path.resolve(
+    options.voiceNotesDir || (
+      db.name && db.name !== ":memory:"
+        ? path.join(path.dirname(db.name), "voice-notes")
+        : path.join(__dirname, "data", "voice-notes")
+    )
+  );
+  const seedAudioDir = path.resolve(__dirname, "assets", "auidos");
+  const videoPlaylistDir = path.resolve(
+    options.videoPlaylistDir || (
+      db.name && db.name !== ":memory:"
+        ? path.join(path.dirname(db.name), "video-playlist")
+        : path.join(__dirname, "data", "video-playlist")
+    )
+  );
+  const seedVideoDir = path.resolve(__dirname, "assets", "videso");
   const app = express();
   app.locals.db = db;
   app.locals.close = () => db.close();
@@ -236,7 +604,15 @@ function createApp(options = {}) {
 
   const standardJsonParser = express.json({ limit: "32kb" });
   const doubtJsonParser = express.json({ limit: "1.5mb" });
+  const voiceNoteBinaryParser = express.raw({ type: () => true, limit: VOICE_NOTE_MAX_BYTES });
+  const videoBinaryParser = express.raw({ type: () => true, limit: VIDEO_MAX_BYTES });
   app.use((request, response, next) => {
+    if (request.method === "POST" && request.path === "/api/voice-notes") {
+      return voiceNoteBinaryParser(request, response, next);
+    }
+    if (request.method === "POST" && request.path === "/api/video-playlist") {
+      return videoBinaryParser(request, response, next);
+    }
     const parser = request.method === "POST" && request.path === "/api/doubts"
       ? doubtJsonParser
       : standardJsonParser;
@@ -318,6 +694,278 @@ function createApp(options = {}) {
 
   app.get("/api/media-library", (request, response) => {
     response.json(mediaLibrary);
+  });
+
+  const voiceNoteUploadLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "Too many voice note uploads. Please try again later." }
+  });
+
+  app.get("/api/voice-notes", requireUser, (request, response) => {
+    response.set("Cache-Control", "private, no-store");
+    const rows = db.prepare(`
+      SELECT id, title, title_hi, description, description_hi, category, playlist_name,
+        note_date, file_name, source_kind, mime_type, size_bytes, created_at
+      FROM voice_notes
+      ORDER BY note_date DESC, created_at DESC, id DESC
+    `).all();
+    return response.json({ voiceNotes: rows.map(toPublicVoiceNote) });
+  });
+
+  app.get("/api/voice-notes/:voiceNoteId/audio", requireUser, (request, response) => {
+    const voiceNoteId = Number(request.params.voiceNoteId);
+    if (!Number.isSafeInteger(voiceNoteId) || voiceNoteId < 1) {
+      return response.status(404).json({ error: "Voice note not found." });
+    }
+    const note = db.prepare("SELECT * FROM voice_notes WHERE id = ?").get(voiceNoteId);
+    if (!note) return response.status(404).json({ error: "Voice note not found." });
+
+    const baseDir = note.source_kind === "seed" ? seedAudioDir : voiceNotesDir;
+    const safeFileName = path.basename(note.storage_key);
+    const filePath = path.resolve(baseDir, safeFileName);
+    if (!filePath.startsWith(`${baseDir}${path.sep}`)) {
+      return response.status(404).json({ error: "Voice note not found." });
+    }
+
+    return sendMediaFileWithRange(
+      request,
+      response,
+      filePath,
+      note.mime_type || "audio/mpeg",
+      "Audio file is unavailable."
+    );
+  });
+
+  app.post("/api/voice-notes", requireAdmin, voiceNoteUploadLimiter, (request, response) => {
+    const buffer = request.body;
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+      return response.status(400).json({ error: "Choose an audio file to upload." });
+    }
+    if (buffer.length > VOICE_NOTE_MAX_BYTES) {
+      return response.status(413).json({ error: "The audio file is too large. Maximum size is 25 MB." });
+    }
+
+    const title = decodeHeaderValue(request, "x-voice-note-title");
+    const description = decodeHeaderValue(request, "x-voice-note-description");
+    const category = decodeHeaderValue(request, "x-voice-note-category") || "Voice Notes";
+    const rawDate = decodeHeaderValue(request, "x-voice-note-date");
+    const rawFileName = decodeHeaderValue(request, "x-voice-note-filename");
+
+    if (title.length < 2 || title.length > 120) {
+      return response.status(400).json({ error: "Enter a title between 2 and 120 characters." });
+    }
+    if (category.length > 60) {
+      return response.status(400).json({ error: "Category must be 60 characters or fewer." });
+    }
+    if (description.length > 500) {
+      return response.status(400).json({ error: "Description must be 500 characters or fewer." });
+    }
+    const noteDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : new Date().toISOString().slice(0, 10);
+
+    const detected = detectVoiceNoteExtension(rawFileName, request.get("content-type"));
+    if (!detected || !isValidAudioBuffer(buffer, detected.ext)) {
+      return response.status(400).json({
+        error: "Choose a valid audio file (MP3, WAV, M4A, OGG, Opus, AAC, WebM, or FLAC) up to 25 MB."
+      });
+    }
+
+    fs.mkdirSync(voiceNotesDir, { recursive: true });
+    const storageKey = `${crypto.randomUUID()}${detected.ext}`;
+    const filePath = path.join(voiceNotesDir, storageKey);
+    const displayFileName = sanitizeVoiceNoteFileName(rawFileName, detected.ext);
+    const createdAt = new Date().toISOString();
+
+    fs.writeFileSync(filePath, buffer);
+    try {
+      const result = db.prepare(`
+        INSERT INTO voice_notes (
+          title, title_hi, description, description_hi, category, playlist_name,
+          note_date, file_name, storage_key, source_kind, mime_type, size_bytes, uploaded_by, created_at
+        ) VALUES (?, NULL, ?, NULL, ?, 'Voice Note Playlist', ?, ?, ?, 'upload', ?, ?, ?, ?)
+      `).run(
+        title,
+        description,
+        category,
+        noteDate,
+        displayFileName,
+        storageKey,
+        detected.mimeType,
+        buffer.length,
+        request.user.id,
+        createdAt
+      );
+      const inserted = db.prepare("SELECT * FROM voice_notes WHERE id = ?").get(result.lastInsertRowid);
+      return response.status(201).json({ voiceNote: toPublicVoiceNote(inserted) });
+    } catch (error) {
+      try {
+        fs.unlinkSync(filePath);
+      } catch {
+        // Ignore cleanup failure when reporting the database error.
+      }
+      throw error;
+    }
+  });
+
+  app.delete("/api/voice-notes/:voiceNoteId", requireAdmin, (request, response) => {
+    const voiceNoteId = Number(request.params.voiceNoteId);
+    if (!Number.isSafeInteger(voiceNoteId) || voiceNoteId < 1) {
+      return response.status(404).json({ error: "Voice note not found." });
+    }
+    const note = db.prepare("SELECT * FROM voice_notes WHERE id = ?").get(voiceNoteId);
+    if (!note) return response.status(404).json({ error: "Voice note not found." });
+
+    db.prepare("DELETE FROM voice_notes WHERE id = ?").run(voiceNoteId);
+    if (note.source_kind === "upload") {
+      const safeFileName = path.basename(note.storage_key);
+      const filePath = path.resolve(voiceNotesDir, safeFileName);
+      if (filePath.startsWith(`${voiceNotesDir}${path.sep}`)) {
+        try {
+          fs.unlinkSync(filePath);
+        } catch {
+          // Ignore missing file on disk so stale rows can still be removed.
+        }
+      }
+    }
+    return response.json({ ok: true });
+  });
+
+  const videoUploadLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: { error: "Too many video uploads. Please try again later." }
+  });
+
+  app.get("/api/video-playlist", requireUser, (request, response) => {
+    response.set("Cache-Control", "private, no-store");
+    const rows = db.prepare(`
+      SELECT id, title, title_hi, description, description_hi, category, playlist_name,
+        video_date, file_name, source_kind, mime_type, size_bytes, created_at
+      FROM video_playlist
+      ORDER BY video_date DESC, created_at DESC, id DESC
+    `).all();
+    return response.json({ videos: rows.map(toPublicVideoItem) });
+  });
+
+  app.get("/api/video-playlist/:videoId/video", requireUser, (request, response) => {
+    const videoId = Number(request.params.videoId);
+    if (!Number.isSafeInteger(videoId) || videoId < 1) {
+      return response.status(404).json({ error: "Video not found." });
+    }
+    const item = db.prepare("SELECT * FROM video_playlist WHERE id = ?").get(videoId);
+    if (!item) return response.status(404).json({ error: "Video not found." });
+
+    const baseDir = item.source_kind === "seed" ? seedVideoDir : videoPlaylistDir;
+    const safeFileName = path.basename(item.storage_key);
+    const filePath = path.resolve(baseDir, safeFileName);
+    if (!filePath.startsWith(`${baseDir}${path.sep}`)) {
+      return response.status(404).json({ error: "Video not found." });
+    }
+
+    return sendMediaFileWithRange(
+      request,
+      response,
+      filePath,
+      item.mime_type || "video/mp4",
+      "Video file is unavailable."
+    );
+  });
+
+  app.post("/api/video-playlist", requireAdmin, videoUploadLimiter, (request, response) => {
+    const buffer = request.body;
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) {
+      return response.status(400).json({ error: "Choose a video file to upload." });
+    }
+    if (buffer.length > VIDEO_MAX_BYTES) {
+      return response.status(413).json({ error: "The video file is too large. Maximum size is 150 MB." });
+    }
+
+    const title = decodeHeaderValue(request, "x-video-title");
+    const description = decodeHeaderValue(request, "x-video-description");
+    const category = decodeHeaderValue(request, "x-video-category") || "Daily Videos";
+    const rawDate = decodeHeaderValue(request, "x-video-date");
+    const rawFileName = decodeHeaderValue(request, "x-video-filename");
+
+    if (title.length < 2 || title.length > 120) {
+      return response.status(400).json({ error: "Enter a title between 2 and 120 characters." });
+    }
+    if (category.length > 60) {
+      return response.status(400).json({ error: "Category must be 60 characters or fewer." });
+    }
+    if (description.length > 500) {
+      return response.status(400).json({ error: "Description must be 500 characters or fewer." });
+    }
+    const videoDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : new Date().toISOString().slice(0, 10);
+
+    const detected = detectVideoExtension(rawFileName, request.get("content-type"));
+    if (!detected || !isValidVideoBuffer(buffer, detected.ext)) {
+      return response.status(400).json({
+        error: "Choose a valid video file (MP4, M4V, WebM, MOV, or OGV) up to 150 MB."
+      });
+    }
+
+    fs.mkdirSync(videoPlaylistDir, { recursive: true });
+    const storageKey = `${crypto.randomUUID()}${detected.ext}`;
+    const filePath = path.join(videoPlaylistDir, storageKey);
+    const displayFileName = sanitizeVoiceNoteFileName(rawFileName, detected.ext);
+    const createdAt = new Date().toISOString();
+
+    fs.writeFileSync(filePath, buffer);
+    try {
+      const result = db.prepare(`
+        INSERT INTO video_playlist (
+          title, title_hi, description, description_hi, category, playlist_name,
+          video_date, file_name, storage_key, source_kind, mime_type, size_bytes, uploaded_by, created_at
+        ) VALUES (?, NULL, ?, NULL, ?, 'Video Playlist', ?, ?, ?, 'upload', ?, ?, ?, ?)
+      `).run(
+        title,
+        description,
+        category,
+        videoDate,
+        displayFileName,
+        storageKey,
+        detected.mimeType,
+        buffer.length,
+        request.user.id,
+        createdAt
+      );
+      const inserted = db.prepare("SELECT * FROM video_playlist WHERE id = ?").get(result.lastInsertRowid);
+      return response.status(201).json({ video: toPublicVideoItem(inserted) });
+    } catch (error) {
+      try {
+        fs.unlinkSync(filePath);
+      } catch {
+        // Ignore cleanup failure when reporting the database error.
+      }
+      throw error;
+    }
+  });
+
+  app.delete("/api/video-playlist/:videoId", requireAdmin, (request, response) => {
+    const videoId = Number(request.params.videoId);
+    if (!Number.isSafeInteger(videoId) || videoId < 1) {
+      return response.status(404).json({ error: "Video not found." });
+    }
+    const item = db.prepare("SELECT * FROM video_playlist WHERE id = ?").get(videoId);
+    if (!item) return response.status(404).json({ error: "Video not found." });
+
+    db.prepare("DELETE FROM video_playlist WHERE id = ?").run(videoId);
+    if (item.source_kind === "upload") {
+      const safeFileName = path.basename(item.storage_key);
+      const filePath = path.resolve(videoPlaylistDir, safeFileName);
+      if (filePath.startsWith(`${videoPlaylistDir}${path.sep}`)) {
+        try {
+          fs.unlinkSync(filePath);
+        } catch {
+          // Ignore missing file on disk so stale rows can still be removed.
+        }
+      }
+    }
+    return response.json({ ok: true });
   });
 
   const doubtSubmissionLimiter = rateLimit({
@@ -695,7 +1343,12 @@ function createApp(options = {}) {
   app.use((error, request, response, next) => {
     if (response.headersSent) return next(error);
     if (error.type === "entity.too.large") {
-      return response.status(413).json({ error: "The doubt request is too large." });
+      const message = request.path === "/api/voice-notes"
+        ? "The audio file is too large. Maximum size is 25 MB."
+        : request.path === "/api/video-playlist"
+          ? "The video file is too large. Maximum size is 150 MB."
+          : "The doubt request is too large.";
+      return response.status(413).json({ error: message });
     }
     console.error("Request failed:", error);
     return response.status(500).json({ error: "Something went wrong. Please try again." });

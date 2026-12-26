@@ -8,10 +8,10 @@
   <title>The PCStudio — अपनी गति से सीखें</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://www.youtube-nocookie.com">
-  <link rel="stylesheet" href="/style.css?v=10">
-  <script src="/config.js?v=3" defer></script>
-  <script src="/translations.js?v=5" defer></script>
-  <script src="/app.js?v=13" defer></script>
+  <link rel="stylesheet" href="/style.css?v=13">
+  <script src="/config.js?v=4" defer></script>
+  <script src="/translations.js?v=8" defer></script>
+  <script src="/app.js?v=16" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main-content" data-i18n="skip">मुख्य सामग्री पर जाएँ</a>
@@ -21,12 +21,15 @@
         <img class="brand-ring" src="/favicon.svg" alt="">
         <span class="brand-name">The PCStudio</span>
       </a>
-      <label class="search-box header-search-box">
-        <span class="sr-only" data-i18n="search.label">कोर्स खोजें</span>
-        <span class="search-icon" aria-hidden="true">⌕</span>
-        <input id="course-search" type="search" placeholder="कोर्स या कौशल खोजें..." autocomplete="off" data-i18n-placeholder="search.placeholder">
-        <kbd>/</kbd>
-      </label>
+      <div class="header-search-wrap">
+        <label class="search-box header-search-box">
+          <span class="sr-only" data-i18n="search.label">कोर्स खोजें</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="course-search" type="search" placeholder="कोर्स या कौशल खोजें..." autocomplete="off" aria-controls="header-search-results" aria-expanded="false" data-i18n-placeholder="search.placeholder">
+          <kbd>/</kbd>
+        </label>
+        <div class="header-search-results" id="header-search-results" role="listbox" aria-label="कोर्स खोज परिणाम" data-i18n-aria-label="search.resultsLabel" hidden></div>
+      </div>
       <div class="nav-actions">
         <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="डार्क मोड करें" title="डार्क मोड करें">☾</button>
         <button class="language-toggle" id="language-toggle" type="button" aria-label="भाषा बदलें। मौजूदा भाषा: हिंदी" title="भाषा बदलें">EN / हिंदी</button>
@@ -59,8 +62,8 @@
     <button type="button" data-sidebar-feature="test-series" data-i18n="menu.tests">टेस्ट सीरीज़</button>
     <button type="button" data-sidebar-feature="pyq" data-i18n="menu.pyq">पिछले वर्षों के प्रश्न</button>
     <a href="#pdf-library" data-i18n="menu.books">किताबें और PDF</a>
-    <a href="#daily-videos" data-i18n="menu.dailyVideo">दैनिक वीडियो</a>
-    <a href="#audio-library" data-i18n="menu.audio">ऑडियो पाठ</a>
+    <a href="#daily-videos" data-i18n="menu.dailyVideo">वीडियो प्लेलिस्ट</a>
+    <a href="#audio-library" data-i18n="menu.audio">वॉइस नोट प्लेलिस्ट</a>
     <a href="#doubt-session" data-i18n="menu.doubts">डाउट सेशन</a>
     <button type="button" data-sidebar-feature="alerts" data-i18n="menu.alerts">टेक और जॉब अलर्ट</button>
     <button type="button" data-action="my-learning" data-i18n="menu.myLearning">मेरी पढ़ाई</button>
@@ -281,48 +284,219 @@
       <p class="empty-state media-empty-state" id="pdf-empty" hidden></p>
     </section>
 
-    <section class="media-section section-shell" id="daily-videos" data-reveal>
+    <section class="media-section video-playlist-section section-shell" id="daily-videos" data-reveal>
       <div class="section-heading">
         <div>
-          <p class="eyebrow" data-i18n="media.videoEyebrow">देखें और सीखें</p>
-          <h2 data-i18n="media.videoHeading">दैनिक वीडियो पाठ</h2>
-          <p class="section-intro" data-i18n="media.videoDescription">अपलोड किए गए वीडियो सीधे यहाँ देखें।</p>
+          <p class="eyebrow" data-i18n="vplaylist.eyebrow">देखें, सीखें और सहेजें</p>
+          <h2 data-i18n="vplaylist.title">वीडियो प्लेलिस्ट</h2>
+          <p class="section-intro" data-i18n="vplaylist.description">अपने पर्सनल और दैनिक वीडियो एक ही प्लेलिस्ट में देखें। एक्सेस के लिए साइन इन करें; नए वीडियो सिर्फ़ एडमिन अपलोड कर सकते हैं।</p>
         </div>
       </div>
-      <div class="media-toolbar">
-        <label class="search-box media-search-box">
-          <span class="sr-only" data-i18n="media.videoSearchLabel">वीडियो खोजें</span>
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input id="video-search" type="search" autocomplete="off" placeholder="वीडियो में खोजें..." data-i18n-placeholder="media.videoSearchPlaceholder">
-        </label>
-        <div class="category-list media-filters" id="video-filters" role="group" aria-label="वीडियो श्रेणी के अनुसार छाँटें" data-i18n-aria-label="media.videoFilterLabel"></div>
+
+      <div class="doubt-auth-gate video-auth-gate" id="video-auth-gate">
+        <p data-i18n="vplaylist.signInRequired">वीडियो प्लेलिस्ट देखने के लिए पहले साइन इन करें।</p>
+        <button class="button button-dark" id="video-sign-in" type="button" data-i18n="vplaylist.signIn">साइन इन करें</button>
       </div>
-      <div class="media-grid" id="video-grid" aria-live="polite">
-        <p class="loading-message" data-i18n="media.loading">मीडिया लाइब्रेरी लोड हो रही है…</p>
+
+      <div class="voice-workspace video-workspace" id="video-workspace" hidden>
+        <div class="voice-role-bar">
+          <p class="voice-role-note" id="video-role-note"></p>
+          <span class="voice-track-total" id="video-track-total"></span>
+        </div>
+
+        <div class="voice-layout video-layout">
+          <div class="voice-main-column">
+            <article class="video-now-playing" id="video-now-playing" aria-live="polite">
+              <div class="video-now-screen">
+                <video id="video-playlist-player" controls preload="metadata" playsinline></video>
+                <span class="voice-now-badge" id="video-now-badge">PLAYLIST</span>
+                <span class="voice-now-index video-now-index" id="video-now-index">00 / 00</span>
+              </div>
+              <div class="voice-now-body">
+                <p class="eyebrow" id="video-now-category" data-i18n="vplaylist.playlistLabel">वीडियो प्लेलिस्ट</p>
+                <h3 id="video-now-title" data-i18n="vplaylist.selectVideo">चलाने के लिए कोई वीडियो चुनें</h3>
+                <p class="voice-now-description" id="video-now-description"></p>
+                <p class="voice-now-meta">
+                  <time id="video-now-date"></time>
+                  <span id="video-now-duration"></span>
+                </p>
+                <div class="voice-transport">
+                  <button class="button button-outline" id="video-prev-button" type="button" data-i18n="voice.prev" aria-label="पिछला वीडियो">⏮ पिछला</button>
+                  <button class="button button-dark" id="video-play-toggle" type="button" data-i18n="voice.play">▶ चलाएँ</button>
+                  <button class="button button-outline" id="video-next-button" type="button" data-i18n="voice.next" aria-label="अगला वीडियो">अगला ⏭</button>
+                  <label class="voice-autoplay-toggle">
+                    <input id="video-autoplay" type="checkbox" checked>
+                    <span data-i18n="voice.autoplay">अपने आप अगला</span>
+                  </label>
+                </div>
+              </div>
+            </article>
+
+            <div class="media-toolbar voice-toolbar">
+              <label class="search-box media-search-box">
+                <span class="sr-only" data-i18n="vplaylist.searchLabel">वीडियो खोजें</span>
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input id="video-search" type="search" autocomplete="off" placeholder="वीडियो प्लेलिस्ट में खोजें..." data-i18n-placeholder="vplaylist.searchPlaceholder">
+              </label>
+              <div class="category-list media-filters" id="video-filters" role="group" aria-label="वीडियो श्रेणी के अनुसार छाँटें" data-i18n-aria-label="vplaylist.filterLabel"></div>
+            </div>
+
+            <p class="voice-load-status" id="video-load-status" role="status" aria-live="polite"></p>
+            <ol class="voice-playlist-list" id="video-playlist-list" aria-label="वीडियो प्लेलिस्ट" data-i18n-aria-label="vplaylist.title"></ol>
+            <p class="empty-state media-empty-state" id="video-empty" hidden></p>
+          </div>
+
+          <aside class="voice-upload-panel video-upload-panel" id="video-upload-panel" hidden>
+            <p class="eyebrow" data-i18n="voice.adminEyebrow">एडमिन कंट्रोल</p>
+            <h3 data-i18n="vplaylist.uploadHeading">नया वीडियो अपलोड करें</h3>
+            <p class="voice-upload-hint" data-i18n="vplaylist.uploadHint">अपने पर्सनल और दैनिक वीडियो सीधे इस प्लेलिस्ट में जोड़ें (अधिकतम 150 MB)।</p>
+
+            <form class="voice-upload-form" id="video-playlist-upload-form">
+              <label class="form-field">
+                <span data-i18n="voice.titleLabel">शीर्षक</span>
+                <input id="video-playlist-title" name="title" type="text" minlength="2" maxlength="120" required placeholder="उदा. आज का वीडियो अपडेट" data-i18n-placeholder="vplaylist.titlePlaceholder">
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.categoryLabel">श्रेणी</span>
+                <input id="video-playlist-category" name="category" type="text" maxlength="60" list="video-category-options" value="Daily Videos">
+                <datalist id="video-category-options">
+                  <option value="Daily Videos"></option>
+                  <option value="Personal Videos"></option>
+                  <option value="Creator Videos"></option>
+                  <option value="Tutorials"></option>
+                  <option value="Shorts"></option>
+                </datalist>
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.dateLabel">तारीख़</span>
+                <input id="video-playlist-date" name="date" type="date" required>
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.descLabel">विवरण (वैकल्पिक)</span>
+                <textarea id="video-playlist-description" name="description" rows="2" maxlength="500" placeholder="इस वीडियो के बारे में छोटा नोट..." data-i18n-placeholder="vplaylist.descPlaceholder"></textarea>
+              </label>
+              <label class="form-field">
+                <span data-i18n="vplaylist.fileLabel">वीडियो फ़ाइल चुनें</span>
+                <input id="video-playlist-file" name="file" type="file" accept="video/*,.mp4,.m4v,.webm,.mov,.ogv">
+                <small id="video-playlist-file-hint" data-i18n="vplaylist.fileHint">MP4, M4V, WebM, MOV, OGV · अधिकतम 150 MB</small>
+              </label>
+              <p class="form-error" id="video-playlist-upload-error" role="alert" hidden></p>
+              <button class="button button-dark" id="video-playlist-upload-submit" type="submit" data-i18n="vplaylist.uploadButton">प्लेलिस्ट में अपलोड करें</button>
+            </form>
+          </aside>
+        </div>
       </div>
-      <p class="empty-state media-empty-state" id="video-empty" hidden></p>
     </section>
 
-    <section class="media-section section-shell" id="audio-library" data-reveal>
+    <section class="media-section voice-playlist-section section-shell" id="audio-library" data-reveal>
       <div class="section-heading">
         <div>
-          <p class="eyebrow" data-i18n="media.audioEyebrow">सुनें और दोहराएँ</p>
-          <h2 data-i18n="media.audioHeading">ऑडियो पाठ</h2>
-          <p class="section-intro" data-i18n="media.audioDescription">ऑडियो पाठ चलाएँ और उसकी अवधि देखें।</p>
+          <p class="eyebrow" data-i18n="voice.eyebrow">सुनें, सहेजें और साझा करें</p>
+          <h2 data-i18n="voice.title">वॉइस नोट प्लेलिस्ट</h2>
+          <p class="section-intro" data-i18n="voice.description">रोज़ के वॉइस नोट्स, रिकॉर्डिंग, गाने और ऑडियो पाठ एक ही प्लेलिस्ट में सुनें। एक्सेस के लिए साइन इन करें; नए ऑडियो सिर्फ़ एडमिन अपलोड कर सकते हैं।</p>
         </div>
       </div>
-      <div class="media-toolbar">
-        <label class="search-box media-search-box">
-          <span class="sr-only" data-i18n="media.audioSearchLabel">ऑडियो खोजें</span>
-          <span class="search-icon" aria-hidden="true">⌕</span>
-          <input id="audio-search" type="search" autocomplete="off" placeholder="ऑडियो में खोजें..." data-i18n-placeholder="media.audioSearchPlaceholder">
-        </label>
-        <div class="category-list media-filters" id="audio-filters" role="group" aria-label="ऑडियो श्रेणी के अनुसार छाँटें" data-i18n-aria-label="media.audioFilterLabel"></div>
+
+      <div class="doubt-auth-gate voice-auth-gate" id="voice-auth-gate">
+        <p data-i18n="voice.signInRequired">वॉइस नोट प्लेलिस्ट सुनने के लिए पहले साइन इन करें।</p>
+        <button class="button button-dark" id="voice-sign-in" type="button" data-i18n="voice.signIn">साइन इन करें</button>
       </div>
-      <div class="media-grid" id="audio-grid" aria-live="polite">
-        <p class="loading-message" data-i18n="media.loading">मीडिया लाइब्रेरी लोड हो रही है…</p>
+
+      <div class="voice-workspace" id="voice-workspace" hidden>
+        <div class="voice-role-bar">
+          <p class="voice-role-note" id="voice-role-note"></p>
+          <span class="voice-track-total" id="voice-track-total"></span>
+        </div>
+
+        <div class="voice-layout">
+          <div class="voice-main-column">
+            <article class="voice-now-playing" id="voice-now-playing" aria-live="polite">
+              <div class="voice-now-visual" aria-hidden="true">
+                <span class="voice-now-badge" id="voice-now-badge">PLAYLIST</span>
+                <span class="voice-now-icon">♫</span>
+                <span class="voice-now-index" id="voice-now-index">00 / 00</span>
+              </div>
+              <div class="voice-now-body">
+                <p class="eyebrow" id="voice-now-category" data-i18n="voice.playlistLabel">वॉइस नोट प्लेलिस्ट</p>
+                <h3 id="voice-now-title" data-i18n="voice.selectTrack">प्ले करने के लिए कोई ट्रैक चुनें</h3>
+                <p class="voice-now-description" id="voice-now-description"></p>
+                <p class="voice-now-meta">
+                  <time id="voice-now-date"></time>
+                  <span id="voice-now-duration"></span>
+                </p>
+                <audio id="voice-player" controls preload="metadata"></audio>
+                <div class="voice-transport">
+                  <button class="button button-outline" id="voice-prev-button" type="button" data-i18n="voice.prev" aria-label="पिछला ट्रैक">⏮ पिछला</button>
+                  <button class="button button-dark" id="voice-play-toggle" type="button" data-i18n="voice.play">▶ चलाएँ</button>
+                  <button class="button button-outline" id="voice-next-button" type="button" data-i18n="voice.next" aria-label="अगला ट्रैक">अगला ⏭</button>
+                  <label class="voice-autoplay-toggle">
+                    <input id="voice-autoplay" type="checkbox" checked>
+                    <span data-i18n="voice.autoplay">अपने आप अगला</span>
+                  </label>
+                </div>
+              </div>
+            </article>
+
+            <div class="media-toolbar voice-toolbar">
+              <label class="search-box media-search-box">
+                <span class="sr-only" data-i18n="voice.searchLabel">वॉइस नोट खोजें</span>
+                <span class="search-icon" aria-hidden="true">⌕</span>
+                <input id="audio-search" type="search" autocomplete="off" placeholder="वॉइस नोट, गाना या रिकॉर्डिंग खोजें..." data-i18n-placeholder="voice.searchPlaceholder">
+              </label>
+              <div class="category-list media-filters" id="audio-filters" role="group" aria-label="श्रेणी के अनुसार छाँटें" data-i18n-aria-label="voice.filterLabel"></div>
+            </div>
+
+            <p class="voice-load-status" id="voice-load-status" role="status" aria-live="polite"></p>
+            <ol class="voice-playlist-list" id="voice-playlist-list" aria-label="वॉइस नोट प्लेलिस्ट" data-i18n-aria-label="voice.title"></ol>
+            <p class="empty-state media-empty-state" id="audio-empty" hidden></p>
+          </div>
+
+          <aside class="voice-upload-panel" id="voice-upload-panel" hidden>
+            <p class="eyebrow" data-i18n="voice.adminEyebrow">एडमिन कंट्रोल</p>
+            <h3 data-i18n="voice.uploadHeading">नया वॉइस नोट / ऑडियो जोड़ें</h3>
+            <p class="voice-upload-hint" data-i18n="voice.uploadHint">रोज़ के वॉइस नोट, रिकॉर्डिंग या गाने सीधे सर्वर प्लेलिस्ट में अपलोड करें (अधिकतम 25 MB)।</p>
+
+            <div class="voice-recorder-box" id="voice-recorder-box">
+              <button class="button button-outline" id="voice-record-button" type="button" data-i18n="voice.recordStart">🎙 सीधे रिकॉर्ड करें</button>
+              <span class="voice-record-status" id="voice-record-status" aria-live="polite"></span>
+              <audio id="voice-record-preview" controls hidden></audio>
+            </div>
+
+            <form class="voice-upload-form" id="voice-upload-form">
+              <label class="form-field">
+                <span data-i18n="voice.titleLabel">शीर्षक</span>
+                <input id="voice-title" name="title" type="text" minlength="2" maxlength="120" required placeholder="उदा. सुबह का वॉइस नोट" data-i18n-placeholder="voice.titlePlaceholder">
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.categoryLabel">श्रेणी</span>
+                <input id="voice-category" name="category" type="text" maxlength="60" list="voice-category-options" value="Voice Notes">
+                <datalist id="voice-category-options">
+                  <option value="Voice Notes"></option>
+                  <option value="Recordings"></option>
+                  <option value="Songs"></option>
+                  <option value="Audio Lessons"></option>
+                  <option value="Motivation"></option>
+                </datalist>
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.dateLabel">तारीख़</span>
+                <input id="voice-date" name="date" type="date" required>
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.descLabel">विवरण (वैकल्पिक)</span>
+                <textarea id="voice-description" name="description" rows="2" maxlength="500" placeholder="इस रिकॉर्डिंग के बारे में छोटा नोट..." data-i18n-placeholder="voice.descPlaceholder"></textarea>
+              </label>
+              <label class="form-field">
+                <span data-i18n="voice.fileLabel">ऑडियो फ़ाइल चुनें</span>
+                <input id="voice-file" name="file" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.oga,.opus,.aac,.webm,.flac">
+                <small id="voice-file-hint" data-i18n="voice.fileHint">MP3, WAV, M4A, OGG, Opus, AAC, WebM, FLAC · अधिकतम 25 MB</small>
+              </label>
+              <p class="form-error" id="voice-upload-error" role="alert" hidden></p>
+              <button class="button button-dark" id="voice-upload-submit" type="submit" data-i18n="voice.uploadButton">प्लेलिस्ट में अपलोड करें</button>
+            </form>
+          </aside>
+        </div>
       </div>
-      <p class="empty-state media-empty-state" id="audio-empty" hidden></p>
     </section>
 
     <section class="courses-section section-shell" id="courses" data-reveal>
@@ -478,8 +652,8 @@
           <a href="#skills" data-i18n="footer.skills">कौशल के रास्ते</a>
           <a href="#free-classes" data-i18n="footer.demos">मुफ़्त डेमो कक्षाएँ</a>
           <a href="#pdf-library" data-i18n="menu.books">किताबें और PDF</a>
-          <a href="#daily-videos" data-i18n="menu.dailyVideo">दैनिक वीडियो</a>
-          <a href="#audio-library" data-i18n="menu.audio">ऑडियो पाठ</a>
+          <a href="#daily-videos" data-i18n="menu.dailyVideo">वीडियो प्लेलिस्ट</a>
+          <a href="#audio-library" data-i18n="menu.audio">वॉइस नोट प्लेलिस्ट</a>
           <a href="#doubt-session" data-i18n="menu.doubts">डाउट सेशन</a>
           <button type="button" data-action="my-learning" data-i18n="menu.myLearning">मेरी पढ़ाई</button>
         </div>
@@ -527,7 +701,7 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>
             <span>The PCStudio</span>
           </a>
-          <a class="social-link is-placeholder" data-social="facebook" data-config-link="FACEBOOK_URL" target="_blank" rel="noopener noreferrer" aria-label="Facebook पर The PCStudio" data-i18n-aria-label="social.facebook">
+          <a class="social-link" data-social="facebook" data-config-link="FACEBOOK_URL" target="_blank" rel="noopener noreferrer" aria-label="Facebook पर The PCStudio" data-i18n-aria-label="social.facebook">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3h-3.1V8.1c0-.9.3-1.5 1.6-1.5h1.7V3.9c-.3 0-1.4-.1-2.6-.1-2.6 0-4.4 1.6-4.4 4.5V10H7v3h2.8v8h3.7Z"/></svg>
             <span>Facebook</span>
           </a>
